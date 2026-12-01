@@ -22,6 +22,7 @@ import { SurveysPage } from './pages/SurveysPage';
 import { SpendingPage } from './pages/SpendingPage';
 import { BranchesPage } from './pages/BranchesPage';
 import { BillingPage } from './pages/BillingPage';
+import { VouchersPage } from './pages/VouchersPage';
 import { PublicBookingPage } from './pages/PublicBookingPage';
 import { BookingInboxPage } from './pages/BookingInboxPage';
 import { UsersPage } from './pages/UsersPage';
@@ -166,6 +167,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['billing:read']} />}>
               <Route path="/thu-ngan" element={<BillingPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['voucher:read']} />}>
+              <Route path="/voucher" element={<VouchersPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['audit:read']} />}>

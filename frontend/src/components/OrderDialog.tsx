@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder,
-  vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE, METHOD_VI, METHODS,
+  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder, applyVoucher, removeAdjustment,
+  vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE, METHOD_VI, METHODS, ADJUSTMENT_KIND_VI,
 } from '../lib/billing';
 import { fetchPatient, fullName } from '../lib/patients';
 import { printReceipt } from '../lib/print';
@@ -29,6 +29,7 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const [pkg, setPkg] = useState('');
   const [method, setMethod] = useState('cash');
   const [amount, setAmount] = useState('');
+  const [voucher, setVoucher] = useState('');
 
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['order', orderId] }); onChanged?.(); };
   const wrap = (p: Promise<unknown>) => p.then(refresh).catch((e) => toast.error(getErrorMessage(e)));
@@ -40,9 +41,21 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
     onSuccess: (o) => { setAmount(''); refresh(); if (o.status === 'paid') toast.success('Đã thanh toán đủ'); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
+  const applyVch = useMutation({
+    mutationFn: () => applyVoucher(orderId, voucher.trim()),
+    onSuccess: () => { setVoucher(''); refresh(); toast.success('Đã áp voucher'); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  const removeAdj = useMutation({
+    mutationFn: (adjId: string) => removeAdjustment(orderId, adjId),
+    onSuccess: () => refresh(),
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
 
   const o = order.data;
   const locked = !o || o.status === 'paid' || o.status === 'cancelled';
+  // Áp/gỡ chiết khấu chỉ khi chưa thu đồng nào.
+  const canDiscount = canManage && !!o && o.status !== 'cancelled' && o.paidVnd === 0;
 
   return (
     <DialogShell eyebrow={o ? `Đơn ${o.code}` : 'Đơn hàng'} title={o ? `${ORDER_STATUS_VI[o.status] ?? o.status}` : 'Đang tải…'} onClose={onClose} maxWidth="max-w-2xl">
@@ -96,9 +109,27 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
               </div>
             )}
 
+            {/* Voucher / chiết khấu */}
+            {canDiscount && (
+              <div className="flex gap-2">
+                <Input value={voucher} onChange={(e) => setVoucher(e.target.value.toUpperCase())} placeholder="Mã voucher" className="h-9 text-sm" />
+                <Button className="h-9 px-3 text-xs" disabled={!voucher.trim()} loading={applyVch.isPending} onClick={() => applyVch.mutate()}>Áp voucher</Button>
+              </div>
+            )}
+
             {/* Tổng kết tiền */}
             <div className="rounded-lg border border-rule bg-surface-sunk p-3">
-              <div className="flex justify-between text-sm"><span className="text-ink-soft">Tổng</span><span className="tabular font-medium">{vnd(o.totalVnd)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-ink-soft">Tạm tính</span><span className="tabular">{vnd(o.subtotalVnd)}</span></div>
+              {o.adjustments.map((a) => (
+                <div key={a.id} className="flex items-center justify-between text-sm text-ink-soft">
+                  <span className="flex items-center gap-1.5">
+                    − {ADJUSTMENT_KIND_VI[a.kind] ?? a.kind}{a.code ? ` ${a.code}` : ''}
+                    {canDiscount && <button type="button" onClick={() => removeAdj.mutate(a.id)} className="text-xs text-danger hover:underline">gỡ</button>}
+                  </span>
+                  <span className="tabular text-danger">− {vnd(a.amountVnd)}</span>
+                </div>
+              ))}
+              <div className="mt-1 flex justify-between border-t border-rule pt-1 text-sm"><span className="text-ink-soft">Tổng</span><span className="tabular font-medium">{vnd(o.totalVnd)}</span></div>
               <div className="flex justify-between text-sm"><span className="text-ink-soft">Đã thu</span><span className="tabular text-ok">{vnd(o.paidVnd)}</span></div>
               <div className="mt-1 flex justify-between border-t border-rule pt-1 text-sm"><span className="font-medium">Còn lại</span><span className="tabular text-lg font-semibold text-danger">{vnd(o.remainingVnd)}</span></div>
               <div className="mt-2 flex items-center justify-between">

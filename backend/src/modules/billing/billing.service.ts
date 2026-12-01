@@ -20,10 +20,13 @@ export interface OrderLineDto {
 export interface PaymentDto {
   id: string; method: string; amountVnd: number; paidAt: string;
 }
+export interface OrderAdjustmentDto {
+  id: string; kind: string; code: string | null; amountVnd: number;
+}
 export interface OrderDto {
   id: string; code: string; patientId: string; patientMrn?: string; status: string;
-  totalVnd: number; paidVnd: number; remainingVnd: number; note: string | null; createdAt: string;
-  lines: OrderLineDto[]; payments: PaymentDto[];
+  subtotalVnd: number; totalVnd: number; paidVnd: number; remainingVnd: number; note: string | null; createdAt: string;
+  lines: OrderLineDto[]; payments: PaymentDto[]; adjustments: OrderAdjustmentDto[];
 }
 
 export async function getCatalog(): Promise<CatalogDto> {
@@ -144,11 +147,93 @@ export async function takePayment(orderId: string, input: TakePaymentInput, acto
   });
 }
 
+async function sumPaid(trx: Transaction<Database>, orderId: string): Promise<number> {
+  return n((await trx.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+}
+const dateOnly = (v: Date | string) => new Date(v).toISOString().slice(0, 10);
+
+/** Áp một voucher vào đơn (chỉ khi chưa thu tiền). Ghi 1 dòng order_adjustments. */
+export async function applyVoucher(orderId: string, code: string, actor: Actor, meta: RequestMeta): Promise<OrderDto> {
+  return db.transaction().execute(async (trx) => {
+    const order = await lockOrder(trx, orderId);
+    if (order.status === 'cancelled' || order.status === 'paid') throw new ConflictError('Đơn đã chốt/huỷ');
+    if ((await sumPaid(trx, orderId)) > 0) throw new ConflictError('Đơn đã thu tiền — không áp voucher được');
+
+    const v = await trx.selectFrom('vouchers').selectAll().where('code', '=', code.trim()).executeTakeFirst();
+    if (!v || !v.active) throw new NotFoundError('Voucher');
+
+    const today = dateOnly(new Date());
+    if (v.valid_from && dateOnly(v.valid_from) > today) throw new ValidationError('Voucher chưa tới ngày áp dụng');
+    if (v.valid_to && dateOnly(v.valid_to) < today) throw new ValidationError('Voucher đã hết hạn');
+    if (v.usage_limit != null && v.used_count >= v.usage_limit) throw new ValidationError('Voucher đã hết lượt');
+
+    const existing = await trx.selectFrom('order_adjustments').select('id').where('order_id', '=', orderId).where('kind', '=', 'voucher').executeTakeFirst();
+    if (existing) throw new ConflictError('Đơn đã áp một voucher');
+
+    if (v.per_patient_limit != null) {
+      const used = await trx
+        .selectFrom('order_adjustments as oa').innerJoin('orders as o', 'o.id', 'oa.order_id')
+        .select((eb) => eb.fn.countAll<string>().as('c'))
+        .where('oa.ref_id', '=', v.id).where('o.patient_id', '=', order.patient_id).executeTakeFirst();
+      if (Number(used?.c ?? 0) >= v.per_patient_limit) throw new ValidationError('Bệnh nhân đã dùng hết lượt voucher này');
+    }
+
+    const subtotal = n((await trx.selectFrom('order_lines').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+    if (subtotal < n(v.min_order_vnd)) throw new ValidationError(`Đơn tối thiểu ${n(v.min_order_vnd).toLocaleString('vi-VN')} ₫ mới áp được voucher`);
+    const adjTotal = n((await trx.selectFrom('order_adjustments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+
+    let discount = v.discount_type === 'percent' ? Math.floor((subtotal * (v.percent ?? 0)) / 100) : n(v.amount_vnd);
+    if (v.discount_type === 'percent' && v.max_discount_vnd != null) discount = Math.min(discount, n(v.max_discount_vnd));
+    discount = Math.min(discount, subtotal - adjTotal);
+    if (discount <= 0) throw new ValidationError('Voucher không giảm được cho đơn này');
+
+    await trx.insertInto('order_adjustments').values({
+      order_id: orderId, kind: 'voucher', ref_id: v.id, code: v.code, amount_vnd: discount, created_by: actor.id,
+    }).execute();
+    await trx.updateTable('vouchers').set((eb) => ({ used_count: eb('used_count', '+', 1) })).where('id', '=', v.id).execute();
+    await recompute(trx, orderId);
+    await writeAuditLog(trx, {
+      requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
+      action: 'VOUCHER_APPLY', entityType: 'order', entityId: orderId, reason: v.code, ipAddress: meta.ipAddress,
+    });
+    return loadOrder(trx, orderId);
+  });
+}
+
+/** Gỡ một khoản giảm (voucher/điểm) khỏi đơn — chỉ khi chưa thu tiền. */
+export async function removeAdjustment(orderId: string, adjId: string, actor: Actor, meta: RequestMeta): Promise<OrderDto> {
+  return db.transaction().execute(async (trx) => {
+    const order = await lockOrder(trx, orderId);
+    if (order.status === 'cancelled' || order.status === 'paid') throw new ConflictError('Đơn đã chốt/huỷ');
+    if ((await sumPaid(trx, orderId)) > 0) throw new ConflictError('Đơn đã thu tiền');
+    const adj = await trx.selectFrom('order_adjustments').selectAll().where('id', '=', adjId).where('order_id', '=', orderId).executeTakeFirst();
+    if (!adj) throw new NotFoundError('Khoản giảm');
+    await trx.deleteFrom('order_adjustments').where('id', '=', adjId).execute();
+    await reverseAdjustment(trx, adj);
+    await recompute(trx, orderId);
+    await writeAuditLog(trx, {
+      requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
+      action: 'ORDER_ADJUSTMENT_REMOVE', entityType: 'order', entityId: orderId, reason: adj.code ?? adj.kind, ipAddress: meta.ipAddress,
+    });
+    return loadOrder(trx, orderId);
+  });
+}
+
+/** Đảo tác dụng phụ của một adjustment khi gỡ/huỷ: trả lượt voucher (điểm sẽ bổ sung ở Nhóm A2). */
+async function reverseAdjustment(trx: Transaction<Database>, adj: { kind: string; ref_id: string | null }): Promise<void> {
+  if (adj.kind === 'voucher' && adj.ref_id) {
+    await trx.updateTable('vouchers').set((eb) => ({ used_count: eb('used_count', '-', 1) }))
+      .where('id', '=', adj.ref_id).where('used_count', '>', 0).execute();
+  }
+}
+
 export async function cancelOrder(orderId: string, actor: Actor, meta: RequestMeta): Promise<void> {
   await db.transaction().execute(async (trx) => {
     await lockOrder(trx, orderId);
-    const paid = n((await trx.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
-    if (paid > 0) throw new ConflictError('Đơn đã thu tiền — cần hoàn tiền trước khi huỷ');
+    if ((await sumPaid(trx, orderId)) > 0) throw new ConflictError('Đơn đã thu tiền — cần hoàn tiền trước khi huỷ');
+    // Đảo các khoản giảm (trả lượt voucher) trước khi chốt huỷ.
+    const adjs = await trx.selectFrom('order_adjustments').select(['kind', 'ref_id']).where('order_id', '=', orderId).execute();
+    for (const a of adjs) await reverseAdjustment(trx, a);
     await trx.updateTable('orders').set({ status: 'cancelled', updated_at: new Date() }).where('id', '=', orderId).execute();
     await writeAuditLog(trx, {
       requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
@@ -166,8 +251,10 @@ export async function listByPatient(patientId: string): Promise<OrderDto[]> {
   return Promise.all(rows.map((r) => loadOrder(db, r.id)));
 }
 
+export type OrderSummaryDto = Omit<OrderDto, 'lines' | 'payments' | 'adjustments'>;
+
 /** Sổ thanh toán (S18) — lọc theo trạng thái / mã đơn / MRN. */
-export async function listOrders(q: ListOrdersQuery): Promise<Omit<OrderDto, 'lines' | 'payments'>[]> {
+export async function listOrders(q: ListOrdersQuery): Promise<OrderSummaryDto[]> {
   let query = db
     .selectFrom('orders as o')
     .innerJoin('patients as p', 'p.id', 'o.patient_id')
@@ -181,14 +268,14 @@ export async function listOrders(q: ListOrdersQuery): Promise<Omit<OrderDto, 'li
     const total = n(r.total_vnd), paid = paidMap.get(r.id) ?? 0;
     return {
       id: r.id, code: r.code, patientId: r.patient_id, patientMrn: r.mrn, status: r.status,
-      totalVnd: total, paidVnd: paid, remainingVnd: total - paid, note: r.note,
+      subtotalVnd: total, totalVnd: total, paidVnd: paid, remainingVnd: total - paid, note: r.note,
       createdAt: new Date(r.created_at).toISOString(),
     };
   });
 }
 
 /** Công nợ (S19) — đơn chưa thu đủ. */
-export async function receivables(): Promise<{ total: number; count: number; items: Omit<OrderDto, 'lines' | 'payments'>[] }> {
+export async function receivables(): Promise<{ total: number; count: number; items: OrderSummaryDto[] }> {
   const items = (await listOrders({ status: undefined })).filter((o) => o.status === 'unpaid' || o.status === 'partial');
   return { total: items.reduce((s, o) => s + o.remainingVnd, 0), count: items.length, items };
 }
@@ -243,7 +330,9 @@ async function lockOrder(trx: Transaction<Database>, orderId: string) {
 async function recompute(trx: Transaction<Database>, orderId: string): Promise<void> {
   const cur = await trx.selectFrom('orders').select('status').where('id', '=', orderId).executeTakeFirstOrThrow();
   if (cur.status === 'cancelled') return;
-  const total = n((await trx.selectFrom('order_lines').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+  const subtotal = n((await trx.selectFrom('order_lines').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+  const adj = n((await trx.selectFrom('order_adjustments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+  const total = Math.max(0, subtotal - adj);
   const paid = n((await trx.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
   const status = total === 0 ? 'draft' : paid >= total ? 'paid' : paid > 0 ? 'partial' : 'unpaid';
   await trx.updateTable('orders').set({ total_vnd: total, status, updated_at: new Date() }).where('id', '=', orderId).execute();
@@ -274,17 +363,20 @@ async function paidByOrder(orderIds: string[]): Promise<Map<string, number>> {
 async function loadOrder(ex: Db, orderId: string): Promise<OrderDto> {
   const o = await ex.selectFrom('orders').selectAll().where('id', '=', orderId).executeTakeFirst();
   if (!o) throw new NotFoundError('Đơn');
-  const [lines, payments] = await Promise.all([
+  const [lines, payments, adjustments] = await Promise.all([
     ex.selectFrom('order_lines').selectAll().where('order_id', '=', orderId).orderBy('created_at').execute(),
     ex.selectFrom('payments').selectAll().where('order_id', '=', orderId).orderBy('paid_at').execute(),
+    ex.selectFrom('order_adjustments').selectAll().where('order_id', '=', orderId).orderBy('created_at').execute(),
   ]);
   const total = n(o.total_vnd);
+  const subtotal = lines.reduce((s, l) => s + n(l.amount_vnd), 0);
   const paid = payments.reduce((s, p) => s + n(p.amount_vnd), 0);
   return {
     id: o.id, code: o.code, patientId: o.patient_id, status: o.status,
-    totalVnd: total, paidVnd: paid, remainingVnd: total - paid, note: o.note,
+    subtotalVnd: subtotal, totalVnd: total, paidVnd: paid, remainingVnd: total - paid, note: o.note,
     createdAt: new Date(o.created_at).toISOString(),
     lines: lines.map((l) => ({ id: l.id, kind: l.kind, name: l.name, qty: l.qty, unitPriceVnd: n(l.unit_price_vnd), discountVnd: n(l.discount_vnd), amountVnd: n(l.amount_vnd) })),
     payments: payments.map((p) => ({ id: p.id, method: p.method, amountVnd: n(p.amount_vnd), paidAt: new Date(p.paid_at).toISOString() })),
+    adjustments: adjustments.map((a) => ({ id: a.id, kind: a.kind, code: a.code, amountVnd: n(a.amount_vnd) })),
   };
 }

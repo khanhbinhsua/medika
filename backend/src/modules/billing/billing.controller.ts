@@ -58,6 +58,19 @@ export async function cancelOrder(req: Request, res: Response) {
   await service.cancelOrder(id, actor(req), meta(req));
   res.status(204).end();
 }
+const voucherBody = z.object({ code: z.string().trim().min(2).max(40) });
+const adjParam = z.object({ id: z.string().uuid(), adjId: z.string().uuid('Mã khoản giảm không hợp lệ') });
+export async function applyVoucher(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const { code } = voucherBody.parse(req.body);
+  noStore(res);
+  res.json(await service.applyVoucher(id, code, actor(req), meta(req)));
+}
+export async function removeAdjustment(req: Request, res: Response) {
+  const { id, adjId } = adjParam.parse(req.params);
+  noStore(res);
+  res.json(await service.removeAdjustment(id, adjId, actor(req), meta(req)));
+}
 export async function patientOrders(req: Request, res: Response) {
   const { patientId } = patientParam.parse(req.params);
   noStore(res);

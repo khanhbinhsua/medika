@@ -744,6 +744,38 @@ export interface EncounterVersionsTable {
   created_at: Timestamp;
 }
 
+export type VoucherDiscountType = 'percent' | 'fixed';
+
+export interface VouchersTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  campaign: string | null;
+  discount_type: VoucherDiscountType;
+  percent: number | null;
+  amount_vnd: Numeric | null;
+  max_discount_vnd: Numeric | null;
+  min_order_vnd: Numeric;
+  valid_from: Date | null;
+  valid_to: Date | null;
+  usage_limit: number | null;
+  used_count: Generated<number>;
+  per_patient_limit: number | null;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export interface OrderAdjustmentsTable {
+  id: Generated<string>;
+  order_id: string;
+  kind: 'voucher' | 'points';
+  ref_id: string | null;
+  code: string | null;
+  amount_vnd: Numeric;
+  created_by: string;
+  created_at: Timestamp;
+}
+
 export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
 
 export interface ComplaintsTable {
@@ -816,4 +848,6 @@ export interface Database {
   encounter_versions: EncounterVersionsTable;
   clinical_photos: ClinicalPhotosTable;
   complaints: ComplaintsTable;
+  vouchers: VouchersTable;
+  order_adjustments: OrderAdjustmentsTable;
 }

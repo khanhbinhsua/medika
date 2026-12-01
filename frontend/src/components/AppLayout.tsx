@@ -33,6 +33,7 @@ const GROUPS: NavGroup[] = [
       { to: '/lich-hen', label: 'Lịch hẹn', icon: 'calendar', permission: 'appointment:read' },
       { to: '/dat-lich-online', label: 'Đặt lịch online', icon: 'booking', permission: 'booking:manage' },
       { to: '/thu-ngan', label: 'Thu ngân', icon: 'wallet', permission: 'billing:read' },
+      { to: '/voucher', label: 'Voucher', icon: 'megaphone', permission: 'voucher:read' },
     ],
   },
   {
