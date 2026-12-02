@@ -78,6 +78,10 @@ export async function removeAdjustment(id: string, adjId: string): Promise<Order
   const { data } = await apiClient.delete<Order>(`/billing/orders/${id}/adjustments/${adjId}`);
   return data;
 }
+export async function redeemPoints(id: string, points: number): Promise<Order> {
+  const { data } = await apiClient.post<Order>(`/billing/orders/${id}/redeem`, { points });
+  return data;
+}
 export async function fetchPatientOrders(patientId: string): Promise<Order[]> {
   const { data } = await apiClient.get<Order[]>(`/billing/patients/${patientId}/orders`);
   return data;

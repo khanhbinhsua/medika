@@ -772,7 +772,28 @@ export interface OrderAdjustmentsTable {
   ref_id: string | null;
   code: string | null;
   amount_vnd: Numeric;
+  points: number | null;
   created_by: string;
+  created_at: Timestamp;
+}
+
+export type LoyaltyTxnKind = 'earn' | 'redeem' | 'adjust';
+
+export interface LoyaltySettingsTable {
+  id: Generated<string>;
+  earn_per_vnd: Numeric;
+  redeem_vnd_per_point: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface LoyaltyTransactionsTable {
+  id: Generated<string>;
+  patient_id: string;
+  points: number;
+  kind: LoyaltyTxnKind;
+  order_id: string | null;
+  note: string | null;
+  created_by: string | null;
   created_at: Timestamp;
 }
 
@@ -850,4 +871,6 @@ export interface Database {
   complaints: ComplaintsTable;
   vouchers: VouchersTable;
   order_adjustments: OrderAdjustmentsTable;
+  loyalty_settings: LoyaltySettingsTable;
+  loyalty_transactions: LoyaltyTransactionsTable;
 }

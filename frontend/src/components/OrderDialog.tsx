@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder, applyVoucher, removeAdjustment,
+  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder, applyVoucher, removeAdjustment, redeemPoints,
   vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE, METHOD_VI, METHODS, ADJUSTMENT_KIND_VI,
 } from '../lib/billing';
+import { fetchLoyalty } from '../lib/loyalty';
 import { fetchPatient, fullName } from '../lib/patients';
 import { printReceipt } from '../lib/print';
 import { getErrorMessage } from '../lib/api-client';
@@ -17,6 +18,7 @@ const sel = 'h-9 w-full rounded-md border border-rule-strong bg-surface px-2 tex
 export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; onClose: () => void; onChanged?: () => void }) {
   const qc = useQueryClient();
   const canManage = useAuthStore((s) => s.can)('billing:manage');
+  const canLoyalty = useAuthStore((s) => s.can)('loyalty:read');
   const order = useQuery({ queryKey: ['order', orderId], queryFn: () => getOrder(orderId) });
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: fetchCatalog, enabled: canManage });
   const patient = useQuery({
@@ -30,8 +32,19 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const [method, setMethod] = useState('cash');
   const [amount, setAmount] = useState('');
   const [voucher, setVoucher] = useState('');
+  const [points, setPoints] = useState('');
 
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ['order', orderId] }); onChanged?.(); };
+  const loyalty = useQuery({
+    queryKey: ['loyalty', order.data?.patientId],
+    queryFn: () => fetchLoyalty(order.data!.patientId),
+    enabled: canLoyalty && !!order.data?.patientId,
+  });
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['order', orderId] });
+    if (order.data?.patientId) void qc.invalidateQueries({ queryKey: ['loyalty', order.data.patientId] });
+    onChanged?.();
+  };
   const wrap = (p: Promise<unknown>) => p.then(refresh).catch((e) => toast.error(getErrorMessage(e)));
 
   const addSvc = useMutation({ mutationFn: () => addLine(orderId, { serviceId: svc }), onSuccess: () => { setSvc(''); refresh(); }, onError: (e) => toast.error(getErrorMessage(e)) });
@@ -49,6 +62,11 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const removeAdj = useMutation({
     mutationFn: (adjId: string) => removeAdjustment(orderId, adjId),
     onSuccess: () => refresh(),
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  const redeem = useMutation({
+    mutationFn: () => redeemPoints(orderId, Number(points)),
+    onSuccess: () => { setPoints(''); refresh(); toast.success('Đã đổi điểm'); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
@@ -114,6 +132,20 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
               <div className="flex gap-2">
                 <Input value={voucher} onChange={(e) => setVoucher(e.target.value.toUpperCase())} placeholder="Mã voucher" className="h-9 text-sm" />
                 <Button className="h-9 px-3 text-xs" disabled={!voucher.trim()} loading={applyVch.isPending} onClick={() => applyVch.mutate()}>Áp voucher</Button>
+              </div>
+            )}
+
+            {/* Đổi điểm tích lũy */}
+            {canDiscount && canLoyalty && (loyalty.data?.balance ?? 0) > 0 && !o.adjustments.some((a) => a.kind === 'points') && (
+              <div className="flex items-center gap-2">
+                <Input
+                  inputMode="numeric"
+                  value={points}
+                  onChange={(e) => setPoints(e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder={`Đổi điểm — số dư ${loyalty.data!.balance.toLocaleString('vi-VN')} (1 điểm = ${vnd(loyalty.data!.settings.redeemVndPerPoint)})`}
+                  className="h-9 text-sm"
+                />
+                <Button className="h-9 px-3 text-xs" disabled={!points || Number(points) <= 0} loading={redeem.isPending} onClick={() => redeem.mutate()}>Đổi điểm</Button>
               </div>
             )}
 

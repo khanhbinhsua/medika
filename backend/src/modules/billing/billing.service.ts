@@ -6,6 +6,7 @@ import { NotFoundError, ValidationError, ConflictError } from '../../middleware/
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import type { CreateOrderInput, AddLineInput, TakePaymentInput, ListOrdersQuery } from './billing.schemas.js';
 import { toCsv } from '../report/report.service.js';
+import { balance as loyaltyBalance, getSettings as loyaltyGetSettings, earnOnPaid } from '../loyalty/loyalty.service.js';
 
 type Db = typeof db | Transaction<Database>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -132,7 +133,11 @@ export async function takePayment(orderId: string, input: TakePaymentInput, acto
 
     const becamePaid = paid + input.amountVnd >= total;
     await recompute(trx, orderId);
-    if (becamePaid) await materializePackages(trx, orderId, order.patient_id);
+    if (becamePaid) {
+      await materializePackages(trx, orderId, order.patient_id);
+      // Tích điểm theo tổng tiền ròng của đơn (đã trừ voucher/điểm) — idempotent theo đơn.
+      await earnOnPaid(trx, orderId, order.patient_id, total, actor.id);
+    }
 
     await writeAuditLog(trx, {
       requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
@@ -209,7 +214,7 @@ export async function removeAdjustment(orderId: string, adjId: string, actor: Ac
     const adj = await trx.selectFrom('order_adjustments').selectAll().where('id', '=', adjId).where('order_id', '=', orderId).executeTakeFirst();
     if (!adj) throw new NotFoundError('Khoản giảm');
     await trx.deleteFrom('order_adjustments').where('id', '=', adjId).execute();
-    await reverseAdjustment(trx, adj);
+    await reverseAdjustment(trx, order.patient_id, orderId, adj, actor.id);
     await recompute(trx, orderId);
     await writeAuditLog(trx, {
       requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
@@ -219,21 +224,75 @@ export async function removeAdjustment(orderId: string, adjId: string, actor: Ac
   });
 }
 
-/** Đảo tác dụng phụ của một adjustment khi gỡ/huỷ: trả lượt voucher (điểm sẽ bổ sung ở Nhóm A2). */
-async function reverseAdjustment(trx: Transaction<Database>, adj: { kind: string; ref_id: string | null }): Promise<void> {
+/** Đổi điểm tích lũy thành chiết khấu cấp đơn (chỉ khi chưa thu tiền, mỗi đơn 1 lần). */
+export async function redeemToOrder(orderId: string, points: number, actor: Actor, meta: RequestMeta): Promise<OrderDto> {
+  return db.transaction().execute(async (trx) => {
+    const order = await lockOrder(trx, orderId);
+    if (order.status === 'cancelled' || order.status === 'paid') throw new ConflictError('Đơn đã chốt/huỷ');
+    if ((await sumPaid(trx, orderId)) > 0) throw new ConflictError('Đơn đã thu tiền — không đổi điểm được');
+    if (!Number.isInteger(points) || points <= 0) throw new ValidationError('Số điểm phải là số nguyên dương');
+
+    const existing = await trx.selectFrom('order_adjustments').select('id').where('order_id', '=', orderId).where('kind', '=', 'points').executeTakeFirst();
+    if (existing) throw new ConflictError('Đơn đã đổi điểm — gỡ khoản cũ trước khi đổi lại');
+
+    const bal = await loyaltyBalance(trx, order.patient_id);
+    if (points > bal) throw new ValidationError(`Số dư điểm không đủ (còn ${bal} điểm)`);
+
+    const { redeemVndPerPoint } = await loyaltyGetSettings(trx);
+    const subtotal = n((await trx.selectFrom('order_lines').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+    const adjTotal = n((await trx.selectFrom('order_adjustments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
+    const room = subtotal - adjTotal;
+    if (room <= 0) throw new ValidationError('Đơn đã giảm hết, không đổi thêm điểm được');
+
+    // Không để chiết khấu vượt phần còn giảm được — cắt bớt số điểm dùng cho vừa.
+    let used = points;
+    let discount = used * redeemVndPerPoint;
+    if (discount > room) {
+      used = Math.floor(room / redeemVndPerPoint);
+      discount = used * redeemVndPerPoint;
+    }
+    if (used <= 0 || discount <= 0) throw new ValidationError('Điểm không đổi được cho đơn này');
+
+    await trx.insertInto('order_adjustments').values({
+      order_id: orderId, kind: 'points', ref_id: null, code: `${used} điểm`, points: used, amount_vnd: discount, created_by: actor.id,
+    }).execute();
+    await trx.insertInto('loyalty_transactions').values({
+      patient_id: order.patient_id, points: -used, kind: 'redeem', order_id: orderId, note: `Đổi điểm giảm đơn ${order.code}`, created_by: actor.id,
+    }).execute();
+    await recompute(trx, orderId);
+    await writeAuditLog(trx, {
+      requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
+      action: 'POINTS_REDEEM', entityType: 'order', entityId: orderId, reason: `${used} điểm`, ipAddress: meta.ipAddress,
+    });
+    return loadOrder(trx, orderId);
+  });
+}
+
+/** Đảo tác dụng phụ của một adjustment khi gỡ/huỷ: trả lượt voucher, hoàn điểm đã đổi. */
+async function reverseAdjustment(
+  trx: Transaction<Database>,
+  patientId: string,
+  orderId: string,
+  adj: { kind: string; ref_id: string | null; points: number | null },
+  createdBy: string,
+): Promise<void> {
   if (adj.kind === 'voucher' && adj.ref_id) {
     await trx.updateTable('vouchers').set((eb) => ({ used_count: eb('used_count', '-', 1) }))
       .where('id', '=', adj.ref_id).where('used_count', '>', 0).execute();
+  } else if (adj.kind === 'points' && adj.points) {
+    await trx.insertInto('loyalty_transactions').values({
+      patient_id: patientId, points: adj.points, kind: 'adjust', order_id: orderId, note: 'Hoàn điểm (gỡ/huỷ đơn)', created_by: createdBy,
+    }).execute();
   }
 }
 
 export async function cancelOrder(orderId: string, actor: Actor, meta: RequestMeta): Promise<void> {
   await db.transaction().execute(async (trx) => {
-    await lockOrder(trx, orderId);
+    const order = await lockOrder(trx, orderId);
     if ((await sumPaid(trx, orderId)) > 0) throw new ConflictError('Đơn đã thu tiền — cần hoàn tiền trước khi huỷ');
-    // Đảo các khoản giảm (trả lượt voucher) trước khi chốt huỷ.
-    const adjs = await trx.selectFrom('order_adjustments').select(['kind', 'ref_id']).where('order_id', '=', orderId).execute();
-    for (const a of adjs) await reverseAdjustment(trx, a);
+    // Đảo các khoản giảm (trả lượt voucher, hoàn điểm) trước khi chốt huỷ.
+    const adjs = await trx.selectFrom('order_adjustments').select(['kind', 'ref_id', 'points']).where('order_id', '=', orderId).execute();
+    for (const a of adjs) await reverseAdjustment(trx, order.patient_id, orderId, a, actor.id);
     await trx.updateTable('orders').set({ status: 'cancelled', updated_at: new Date() }).where('id', '=', orderId).execute();
     await writeAuditLog(trx, {
       requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,

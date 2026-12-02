@@ -71,6 +71,13 @@ export async function removeAdjustment(req: Request, res: Response) {
   noStore(res);
   res.json(await service.removeAdjustment(id, adjId, actor(req), meta(req)));
 }
+const redeemBody = z.object({ points: z.coerce.number().int().min(1) });
+export async function redeemPoints(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const { points } = redeemBody.parse(req.body);
+  noStore(res);
+  res.json(await service.redeemToOrder(id, points, actor(req), meta(req)));
+}
 export async function patientOrders(req: Request, res: Response) {
   const { patientId } = patientParam.parse(req.params);
   noStore(res);
