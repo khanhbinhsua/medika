@@ -23,6 +23,7 @@ import { SpendingPage } from './pages/SpendingPage';
 import { BranchesPage } from './pages/BranchesPage';
 import { BillingPage } from './pages/BillingPage';
 import { VouchersPage } from './pages/VouchersPage';
+import { InventoryPage } from './pages/InventoryPage';
 import { PublicBookingPage } from './pages/PublicBookingPage';
 import { BookingInboxPage } from './pages/BookingInboxPage';
 import { UsersPage } from './pages/UsersPage';
@@ -171,6 +172,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['voucher:read']} />}>
               <Route path="/voucher" element={<VouchersPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['inventory:read']} />}>
+              <Route path="/kho" element={<InventoryPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['audit:read']} />}>

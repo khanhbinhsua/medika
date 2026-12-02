@@ -836,6 +836,35 @@ export interface WalletTransactionsTable {
   created_at: Timestamp;
 }
 
+export type InventoryMovementKind = 'receipt' | 'issue' | 'adjust';
+
+export interface InventoryItemsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  unit: Generated<string>;
+  category: string | null;
+  cost_vnd: Numeric;
+  reorder_level: Generated<number>;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface InventoryMovementsTable {
+  id: Generated<string>;
+  item_id: string;
+  kind: InventoryMovementKind;
+  qty: number;
+  unit_cost_vnd: Numeric | null;
+  reason: string | null;
+  supplier: string | null;
+  note: string | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -895,4 +924,6 @@ export interface Database {
   loyalty_transactions: LoyaltyTransactionsTable;
   patient_wallets: PatientWalletsTable;
   wallet_transactions: WalletTransactionsTable;
+  inventory_items: InventoryItemsTable;
+  inventory_movements: InventoryMovementsTable;
 }
