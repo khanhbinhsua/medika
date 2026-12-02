@@ -115,6 +115,16 @@ export async function setLock(patientId: string, locked: boolean, actor: Actor, 
   return getAccount(patientId);
 }
 
+/** Cộng thưởng vào ví (vd: thưởng giới thiệu) — gọi trong transaction, cộng kể cả khi ví khóa. */
+export async function creditReferral(trx: Transaction<Database>, patientId: string, amountVnd: number, note: string, createdBy: string): Promise<void> {
+  if (amountVnd <= 0) return;
+  await ensureWallet(trx, patientId);
+  await trx.insertInto('wallet_transactions').values({
+    patient_id: patientId, amount_vnd: amountVnd, kind: 'bonus', note, created_by: createdBy,
+  }).execute();
+  await touch(trx, patientId);
+}
+
 /** Chi từ ví khi thu đơn bằng phương thức 'prepaid' — gọi trong takePayment (trong cùng transaction). */
 export async function spendFromWallet(trx: Transaction<Database>, patientId: string, amountVnd: number, orderId: string, createdBy: string): Promise<void> {
   const w = await ensureWallet(trx, patientId);

@@ -38,6 +38,42 @@ export async function fetchCommissionReport(from: string, to: string): Promise<C
   const { data } = await apiClient.get<CommissionReportRow[]>('/commission/report', { params: { from, to } });
   return data;
 }
+export interface CommissionSettings { referralRatePct: number }
+export interface Referrer { id: string; name: string; phone: string | null; note: string | null; active: boolean; createdAt: string }
+export interface PatientReferral { kind: string; referrerPatientId: string | null; referrerId: string | null; referrerName: string | null; rewardedAt: string | null }
+
+export async function fetchSettings(): Promise<CommissionSettings> {
+  const { data } = await apiClient.get<CommissionSettings>('/commission/settings');
+  return data;
+}
+export async function saveSettings(referralRatePct: number): Promise<CommissionSettings> {
+  const { data } = await apiClient.put<CommissionSettings>('/commission/settings', { referralRatePct });
+  return data;
+}
+export async function fetchReferrers(includeInactive = false): Promise<Referrer[]> {
+  const { data } = await apiClient.get<Referrer[]>('/commission/referrers', { params: { includeInactive } });
+  return data;
+}
+export async function createReferrer(body: { name: string; phone?: string; note?: string }): Promise<Referrer> {
+  const { data } = await apiClient.post<Referrer>('/commission/referrers', body);
+  return data;
+}
+export async function updateReferrer(id: string, body: { name: string; phone?: string; note?: string; active?: boolean }): Promise<Referrer> {
+  const { data } = await apiClient.patch<Referrer>(`/commission/referrers/${id}`, body);
+  return data;
+}
+export async function fetchPatientReferral(patientId: string): Promise<PatientReferral | null> {
+  const { data } = await apiClient.get<PatientReferral | null>(`/commission/patients/${patientId}/referral`);
+  return data;
+}
+export async function setPatientReferral(patientId: string, body: { kind: 'patient' | 'external'; referrerPatientId?: string; referrerId?: string }): Promise<PatientReferral> {
+  const { data } = await apiClient.put<PatientReferral>(`/commission/patients/${patientId}/referral`, body);
+  return data;
+}
+export async function clearPatientReferral(patientId: string): Promise<void> {
+  await apiClient.delete(`/commission/patients/${patientId}/referral`);
+}
+
 export async function exportCommissionCsv(from: string, to: string): Promise<void> {
   const res = await apiClient.get('/commission/report.csv', { params: { from, to }, responseType: 'blob' });
   const url = URL.createObjectURL(res.data as Blob);

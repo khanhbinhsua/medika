@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   fetchRates, saveRates, fetchEntries, markEntryPaid, fetchCommissionReport, exportCommissionCsv,
-  COMMISSION_KIND_VI, COMMISSION_STATUS_VI, type Rate,
+  fetchSettings, saveSettings, fetchReferrers, createReferrer, updateReferrer,
+  COMMISSION_KIND_VI, COMMISSION_STATUS_VI, type Rate, type Referrer,
 } from '../lib/commission';
 import { vnd } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
@@ -16,20 +17,87 @@ const monthStart = () => `${today().slice(0, 7)}-01`;
 
 export function CommissionPage() {
   const canManage = useAuthStore((s) => s.can)('commission:manage');
-  const [view, setView] = useState<'entries' | 'report' | 'rates'>('entries');
+  const [view, setView] = useState<'entries' | 'report' | 'rates' | 'referral'>('entries');
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageHeader title="Hoa hồng" meta="Hoa hồng nhân viên theo doanh thu đơn · đối soát & chi trả" />
+      <PageHeader title="Hoa hồng & Giới thiệu" meta="Hoa hồng nhân viên theo doanh thu · thưởng người giới thiệu · đối soát & chi trả" />
       <div className="flex flex-wrap items-center gap-2">
         <Seg active={view === 'entries'} onClick={() => setView('entries')}>Sổ hoa hồng</Seg>
         <Seg active={view === 'report'} onClick={() => setView('report')}>Báo cáo</Seg>
         {canManage && <Seg active={view === 'rates'} onClick={() => setView('rates')}>Mức hoa hồng</Seg>}
+        {canManage && <Seg active={view === 'referral'} onClick={() => setView('referral')}>Giới thiệu & CTV</Seg>}
       </div>
       {view === 'entries' && <EntriesView canManage={canManage} />}
       {view === 'report' && <ReportView />}
       {view === 'rates' && canManage && <RatesView />}
+      {view === 'referral' && canManage && <ReferralView />}
     </div>
+  );
+}
+
+function ReferralView() {
+  const qc = useQueryClient();
+  const settings = useQuery({ queryKey: ['commission-settings'], queryFn: fetchSettings });
+  const referrers = useQuery({ queryKey: ['referrers-all'], queryFn: () => fetchReferrers(true) });
+  const [rate, setRate] = useState<string | null>(null);
+  const [nf, setNf] = useState<Record<string, string>>({});
+
+  const saveRate = useMutation({
+    mutationFn: () => saveSettings(Number(rate)),
+    onSuccess: () => { toast.success('Đã lưu tỉ lệ thưởng'); setRate(null); void qc.invalidateQueries({ queryKey: ['commission-settings'] }); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  const addRef = useMutation({
+    mutationFn: () => createReferrer({ name: nf.name!.trim(), phone: nf.phone?.trim() || undefined, note: nf.note?.trim() || undefined }),
+    onSuccess: () => { toast.success('Đã thêm CTV'); setNf({}); void qc.invalidateQueries({ queryKey: ['referrers-all'] }); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  const toggle = useMutation({
+    mutationFn: (r: Referrer) => updateReferrer(r.id, { name: r.name, phone: r.phone ?? undefined, note: r.note ?? undefined, active: !r.active }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['referrers-all'] }); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+
+  const rateVal = rate ?? (settings.data ? String(settings.data.referralRatePct) : '');
+
+  return (
+    <section className="space-y-5">
+      <div className="plate space-y-2 p-4">
+        <div className="field-label">Tỉ lệ thưởng giới thiệu</div>
+        <p className="text-xs text-ink-soft">% trên doanh thu đơn đầu tiên người được giới thiệu thanh toán. Khách giới thiệu → cộng ví; CTV → ghi sổ hoa hồng.</p>
+        <div className="flex items-center gap-2">
+          <Input inputMode="decimal" value={rateVal} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} className="h-9 w-24 text-right" disabled={settings.isPending} />
+          <span className="text-sm text-ink-soft">%</span>
+          <Button className="h-9 px-3 text-xs" loading={saveRate.isPending} disabled={rate === null} onClick={() => saveRate.mutate()}>Lưu</Button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="field-label">Cộng tác viên (người giới thiệu ngoài)</div>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (nf.name?.trim()) addRef.mutate(); }}>
+          <Field label="Tên CTV *"><Input value={nf.name ?? ''} onChange={(e) => setNf((p) => ({ ...p, name: e.target.value }))} /></Field>
+          <Field label="SĐT"><Input value={nf.phone ?? ''} onChange={(e) => setNf((p) => ({ ...p, phone: e.target.value }))} /></Field>
+          <Field label="Ghi chú"><Input value={nf.note ?? ''} onChange={(e) => setNf((p) => ({ ...p, note: e.target.value }))} /></Field>
+          <Button className="h-10 px-3 text-xs" loading={addRef.isPending} disabled={!nf.name?.trim()}>Thêm CTV</Button>
+        </form>
+        {referrers.isPending ? <Skeleton className="h-24 w-full" /> : referrers.data && referrers.data.length > 0 ? (
+          <div className="plate divide-y divide-rule">
+            {referrers.data.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                <div>
+                  <span className="font-medium">{r.name}</span>
+                  {r.phone && <span className="ml-2 text-xs text-ink-faint">{r.phone}</span>}
+                  {!r.active && <Badge tone="neutral">Ngừng</Badge>}
+                  {r.note && <div className="text-xs text-ink-soft">{r.note}</div>}
+                </div>
+                <Button variant="ghost" className="h-7 px-2 text-xs" loading={toggle.isPending} onClick={() => toggle.mutate(r)}>{r.active ? 'Tắt' : 'Bật'}</Button>
+              </div>
+            ))}
+          </div>
+        ) : <p className="py-6 text-center text-sm text-ink-soft">Chưa có CTV nào.</p>}
+      </div>
+    </section>
   );
 }
 

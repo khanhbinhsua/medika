@@ -4,9 +4,11 @@ import * as service from './commission.service.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
 import { db } from '../../db/index.js';
-import { setRatesSchema, listEntriesSchema, reportSchema } from './commission.schemas.js';
+import { setRatesSchema, listEntriesSchema, reportSchema, settingsSchema, referrerSchema, setReferrerSchema } from './commission.schemas.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã không hợp lệ') });
+const patientParam = z.object({ patientId: z.string().uuid('Mã bệnh nhân không hợp lệ') });
+const inactiveQuery = z.object({ includeInactive: z.coerce.boolean().optional() });
 function actor(req: Request): Actor { return { id: req.user!.sub, email: req.user!.email }; }
 function meta(req: Request): RequestMeta { return { requestId: req.requestId, ipAddress: req.ip }; }
 function noStore(res: Response) { res.setHeader('Cache-Control', 'no-store'); }
@@ -52,4 +54,47 @@ export async function exportReport(req: Request, res: Response) {
   res.setHeader('Content-Disposition', 'attachment; filename="bao-cao-hoa-hong.csv"');
   res.setHeader('Cache-Control', 'no-store');
   res.send(csv);
+}
+
+// ── Nhóm C #2 ──
+export async function getSettings(_req: Request, res: Response) {
+  noStore(res);
+  res.json(await service.getSettings());
+}
+export async function setSettings(req: Request, res: Response) {
+  const input = settingsSchema.parse(req.body);
+  noStore(res);
+  res.json(await service.setSettings(input, actor(req), meta(req)));
+}
+export async function listReferrers(req: Request, res: Response) {
+  const { includeInactive } = inactiveQuery.parse(req.query);
+  noStore(res);
+  res.json(await service.listReferrers(includeInactive ?? false));
+}
+export async function createReferrer(req: Request, res: Response) {
+  const input = referrerSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await service.createReferrer(input, actor(req), meta(req)));
+}
+export async function updateReferrer(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const input = referrerSchema.parse(req.body);
+  noStore(res);
+  res.json(await service.updateReferrer(id, input, actor(req), meta(req)));
+}
+export async function getReferral(req: Request, res: Response) {
+  const { patientId } = patientParam.parse(req.params);
+  noStore(res);
+  res.json(await service.getReferral(patientId));
+}
+export async function setReferral(req: Request, res: Response) {
+  const { patientId } = patientParam.parse(req.params);
+  const input = setReferrerSchema.parse(req.body);
+  noStore(res);
+  res.json(await service.setReferral(patientId, input, actor(req), meta(req)));
+}
+export async function clearReferral(req: Request, res: Response) {
+  const { patientId } = patientParam.parse(req.params);
+  await service.clearReferral(patientId, actor(req), meta(req));
+  res.status(204).end();
 }

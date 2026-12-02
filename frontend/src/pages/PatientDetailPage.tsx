@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PatientKpiTiles } from '../components/PatientKpiTiles';
 import { PatientClinicalTabs } from '../components/PatientClinicalTabs';
 import { PatientConsents } from '../components/PatientConsents';
+import { ReferralCard } from '../components/ReferralCard';
 import { DeletePatientDialog } from '../components/DeletePatientDialog';
 
 export function PatientDetailPage() {
@@ -120,6 +121,8 @@ export function PatientDetailPage() {
           <DataPlate label="Địa chỉ" value={data.address} mono={false} />
         </div>
       </section>
+
+      {can('commission:read') && <ReferralCard patientId={data.id} />}
 
       <section className="plate">
         <SectionHead>Nhật ký hồ sơ</SectionHead>

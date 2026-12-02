@@ -892,6 +892,34 @@ export interface CommissionEntriesTable {
   paid_at: Timestamp | null;
 }
 
+export interface CommissionSettingsTable {
+  id: Generated<string>;
+  referral_rate_pct: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface ReferrersTable {
+  id: Generated<string>;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type ReferrerKind = 'patient' | 'external';
+
+export interface PatientReferralsTable {
+  patient_id: string;
+  referrer_kind: ReferrerKind;
+  referrer_patient_id: string | null;
+  referrer_id: string | null;
+  rewarded_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -955,4 +983,7 @@ export interface Database {
   inventory_movements: InventoryMovementsTable;
   commission_rates: CommissionRatesTable;
   commission_entries: CommissionEntriesTable;
+  commission_settings: CommissionSettingsTable;
+  referrers: ReferrersTable;
+  patient_referrals: PatientReferralsTable;
 }

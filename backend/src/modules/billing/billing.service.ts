@@ -8,7 +8,7 @@ import type { CreateOrderInput, AddLineInput, TakePaymentInput, ListOrdersQuery 
 import { toCsv } from '../report/report.service.js';
 import { balance as loyaltyBalance, getSettings as loyaltyGetSettings, earnOnPaid } from '../loyalty/loyalty.service.js';
 import { spendFromWallet } from '../wallet/wallet.service.js';
-import { commissionOnPaid } from '../commission/commission.service.js';
+import { commissionOnPaid, referralOnPaid } from '../commission/commission.service.js';
 
 type Db = typeof db | Transaction<Database>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -147,6 +147,8 @@ export async function takePayment(orderId: string, input: TakePaymentInput, acto
       await earnOnPaid(trx, orderId, order.patient_id, total, actor.id);
       // Hoa hồng cho nhân viên phụ trách (nếu có) — idempotent theo đơn.
       await commissionOnPaid(trx, { orderId, staffId: order.staff_id, patientId: order.patient_id }, total, actor.id);
+      // Thưởng người giới thiệu khi đơn đầu tiên của khách thanh toán đủ — idempotent theo khách.
+      await referralOnPaid(trx, orderId, order.patient_id, total, actor.id);
     }
 
     await writeAuditLog(trx, {
