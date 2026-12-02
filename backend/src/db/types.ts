@@ -816,6 +816,26 @@ export interface ComplaintsTable {
   updated_at: Timestamp;
 }
 
+export type WalletTxnKind = 'topup' | 'bonus' | 'spend' | 'transfer_in' | 'transfer_out' | 'adjust';
+
+export interface PatientWalletsTable {
+  patient_id: string;
+  locked: Generated<boolean>;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface WalletTransactionsTable {
+  id: Generated<string>;
+  patient_id: string;
+  amount_vnd: Numeric;
+  kind: WalletTxnKind;
+  order_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -873,4 +893,6 @@ export interface Database {
   order_adjustments: OrderAdjustmentsTable;
   loyalty_settings: LoyaltySettingsTable;
   loyalty_transactions: LoyaltyTransactionsTable;
+  patient_wallets: PatientWalletsTable;
+  wallet_transactions: WalletTransactionsTable;
 }

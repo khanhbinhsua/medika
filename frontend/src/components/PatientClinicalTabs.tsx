@@ -24,10 +24,11 @@ import { BenhAnTab } from './BenhAnTab';
 import { ComplaintsTab } from './ComplaintsTab';
 import { TreatmentPlansTab } from './TreatmentPlansTab';
 import { PackagesTab } from './PackagesTab';
+import { WalletTab } from './WalletTab';
 
 type Tab =
   | 'encounter' | 'conditions' | 'prescriptions' | 'treatment' | 'photos'
-  | 'appointments' | 'documents' | 'packages' | 'spending' | 'billing' | 'complaints';
+  | 'appointments' | 'documents' | 'packages' | 'spending' | 'billing' | 'wallet' | 'complaints';
 
 export function PatientClinicalTabs({ patientId }: { patientId: string }) {
   const can = useAuthStore((s) => s.can);
@@ -43,6 +44,7 @@ export function PatientClinicalTabs({ patientId }: { patientId: string }) {
     { id: 'packages', label: 'Gói buổi', visible: can('billing:read') },
     { id: 'spending', label: 'Chi tiêu', visible: can('spending:read') },
     { id: 'billing', label: 'Thanh toán', visible: can('billing:read') },
+    { id: 'wallet', label: 'Ví trả trước', visible: can('wallet:read') },
     { id: 'complaints', label: 'Khiếu nại', visible: can('complaint:read') },
   ];
 
@@ -87,6 +89,7 @@ export function PatientClinicalTabs({ patientId }: { patientId: string }) {
         {tab === 'packages' && <PackagesTab patientId={patientId} />}
         {tab === 'spending' && <SpendingTab patientId={patientId} />}
         {tab === 'billing' && <BillingTab patientId={patientId} />}
+        {tab === 'wallet' && <WalletTab patientId={patientId} />}
         {tab === 'complaints' && <ComplaintsTab patientId={patientId} />}
       </div>
     </section>

@@ -23,7 +23,7 @@ export const METHOD_VI: Record<string, string> = {
   prepaid: 'Thẻ trả trước',
   other: 'Khác',
 };
-export const METHODS = ['cash', 'transfer', 'card', 'other'] as const;
+export const METHODS = ['cash', 'transfer', 'card', 'prepaid', 'other'] as const;
 
 export interface CatalogService { id: string; name: string; category: string | null; priceVnd: number }
 export interface CatalogPackage { id: string; name: string; unit: string; qty: number; priceVnd: number; validityDays: number | null }

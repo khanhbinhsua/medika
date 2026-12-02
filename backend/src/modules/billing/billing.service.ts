@@ -7,6 +7,7 @@ import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import type { CreateOrderInput, AddLineInput, TakePaymentInput, ListOrdersQuery } from './billing.schemas.js';
 import { toCsv } from '../report/report.service.js';
 import { balance as loyaltyBalance, getSettings as loyaltyGetSettings, earnOnPaid } from '../loyalty/loyalty.service.js';
+import { spendFromWallet } from '../wallet/wallet.service.js';
 
 type Db = typeof db | Transaction<Database>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -126,6 +127,11 @@ export async function takePayment(orderId: string, input: TakePaymentInput, acto
     const paid = n((await trx.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('order_id', '=', orderId).executeTakeFirst())?.s);
     const remaining = total - paid;
     if (input.amountVnd > remaining) throw new ValidationError(`Số tiền vượt quá còn lại (${remaining.toLocaleString('vi-VN')} ₫)`);
+
+    // Trả trước: trừ thẳng số dư ví của khách (guard khóa/đủ số dư) trước khi ghi nhận thanh toán.
+    if (input.method === 'prepaid') {
+      await spendFromWallet(trx, order.patient_id, input.amountVnd, orderId, actor.id);
+    }
 
     await trx.insertInto('payments').values({
       order_id: orderId, method: input.method, amount_vnd: input.amountVnd, received_by: actor.id,

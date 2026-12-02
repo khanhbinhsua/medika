@@ -35,6 +35,7 @@ import { photoRouter } from './modules/photo/photo.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
 import { voucherRouter } from './modules/voucher/voucher.routes.js';
 import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
+import { walletRouter } from './modules/wallet/wallet.routes.js';
 import { dklinkWebhookRouter } from './modules/dklink/dklink.routes.js';
 
 export function createApp() {
@@ -131,6 +132,7 @@ export function createApp() {
   app.use('/api/complaints', complaintsRouter);
   app.use('/api/vouchers', voucherRouter);
   app.use('/api/loyalty', loyaltyRouter);
+  app.use('/api/wallet', walletRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

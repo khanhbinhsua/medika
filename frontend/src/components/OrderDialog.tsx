@@ -6,6 +6,7 @@ import {
   vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE, METHOD_VI, METHODS, ADJUSTMENT_KIND_VI,
 } from '../lib/billing';
 import { fetchLoyalty } from '../lib/loyalty';
+import { fetchWallet } from '../lib/wallet';
 import { fetchPatient, fullName } from '../lib/patients';
 import { printReceipt } from '../lib/print';
 import { getErrorMessage } from '../lib/api-client';
@@ -19,6 +20,7 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const qc = useQueryClient();
   const canManage = useAuthStore((s) => s.can)('billing:manage');
   const canLoyalty = useAuthStore((s) => s.can)('loyalty:read');
+  const canWallet = useAuthStore((s) => s.can)('wallet:read');
   const order = useQuery({ queryKey: ['order', orderId], queryFn: () => getOrder(orderId) });
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: fetchCatalog, enabled: canManage });
   const patient = useQuery({
@@ -39,10 +41,18 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
     queryFn: () => fetchLoyalty(order.data!.patientId),
     enabled: canLoyalty && !!order.data?.patientId,
   });
+  const wallet = useQuery({
+    queryKey: ['wallet', order.data?.patientId],
+    queryFn: () => fetchWallet(order.data!.patientId),
+    enabled: canWallet && !!order.data?.patientId,
+  });
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['order', orderId] });
-    if (order.data?.patientId) void qc.invalidateQueries({ queryKey: ['loyalty', order.data.patientId] });
+    if (order.data?.patientId) {
+      void qc.invalidateQueries({ queryKey: ['loyalty', order.data.patientId] });
+      void qc.invalidateQueries({ queryKey: ['wallet', order.data.patientId] });
+    }
     onChanged?.();
   };
   const wrap = (p: Promise<unknown>) => p.then(refresh).catch((e) => toast.error(getErrorMessage(e)));
@@ -74,6 +84,8 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const locked = !o || o.status === 'paid' || o.status === 'cancelled';
   // Áp/gỡ chiết khấu chỉ khi chưa thu đồng nào.
   const canDiscount = canManage && !!o && o.status !== 'cancelled' && o.paidVnd === 0;
+  const walletBal = wallet.data?.balance ?? 0;
+  const prepaidShort = method === 'prepaid' && Number(amount || 0) > walletBal;
 
   return (
     <DialogShell eyebrow={o ? `Đơn ${o.code}` : 'Đơn hàng'} title={o ? `${ORDER_STATUS_VI[o.status] ?? o.status}` : 'Đang tải…'} onClose={onClose} maxWidth="max-w-2xl">
@@ -179,7 +191,7 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
 
             {/* Thu tiền */}
             {canManage && o.status !== 'cancelled' && o.remainingVnd > 0 && (
-              <form onSubmit={(e) => { e.preventDefault(); if (Number(amount) > 0) pay.mutate(); }} className="grid grid-cols-2 gap-2 rounded-lg border border-rule p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <form onSubmit={(e) => { e.preventDefault(); if (Number(amount) > 0 && !prepaidShort) pay.mutate(); }} className="grid grid-cols-2 gap-2 rounded-lg border border-rule p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <Field label="Phương thức">
                   <select value={method} onChange={(e) => setMethod(e.target.value)} className={sel}>
                     {METHODS.map((m) => <option key={m} value={m}>{METHOD_VI[m]}</option>)}
@@ -188,7 +200,12 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
                 <Field label="Số tiền (₫)">
                   <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} placeholder={String(o.remainingVnd)} />
                 </Field>
-                <Button type="submit" loading={pay.isPending} disabled={!amount || Number(amount) <= 0}>Thu tiền</Button>
+                <Button type="submit" loading={pay.isPending} disabled={!amount || Number(amount) <= 0 || prepaidShort}>Thu tiền</Button>
+                {method === 'prepaid' && canWallet && (
+                  <p className={`col-span-2 text-xs sm:col-span-3 ${prepaidShort ? 'text-danger' : 'text-ink-soft'}`}>
+                    Số dư ví: <span className="tabular">{vnd(walletBal)}</span>{prepaidShort ? ' — không đủ để chi' : ''}
+                  </p>
+                )}
                 <button type="button" onClick={() => setAmount(String(o.remainingVnd))} className="col-span-2 text-left text-xs text-accent hover:underline sm:col-span-3">Thu đủ phần còn lại ({vnd(o.remainingVnd)})</button>
               </form>
             )}
