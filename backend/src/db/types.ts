@@ -665,6 +665,7 @@ export interface OrdersTable {
   status: Generated<OrderStatus>;
   total_vnd: Numeric;
   note: string | null;
+  staff_id: string | null;
   created_by: string;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -865,6 +866,32 @@ export interface InventoryMovementsTable {
   created_at: Timestamp;
 }
 
+export type CommissionKind = 'sale' | 'referral';
+export type CommissionStatus = 'pending' | 'paid';
+
+export interface CommissionRatesTable {
+  user_id: string;
+  rate_pct: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface CommissionEntriesTable {
+  id: Generated<string>;
+  kind: CommissionKind;
+  order_id: string | null;
+  patient_id: string | null;
+  earner_user_id: string | null;
+  earner_referrer_id: string | null;
+  base_vnd: Numeric;
+  rate_pct: Numeric;
+  amount_vnd: Numeric;
+  status: Generated<CommissionStatus>;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  paid_at: Timestamp | null;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -926,4 +953,6 @@ export interface Database {
   wallet_transactions: WalletTransactionsTable;
   inventory_items: InventoryItemsTable;
   inventory_movements: InventoryMovementsTable;
+  commission_rates: CommissionRatesTable;
+  commission_entries: CommissionEntriesTable;
 }

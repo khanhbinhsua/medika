@@ -20,6 +20,7 @@ billingRouter.post('/orders/:id/payments', authorize('billing:manage'), asyncHan
 billingRouter.post('/orders/:id/voucher', authorize('billing:manage'), asyncHandler(controller.applyVoucher));
 billingRouter.delete('/orders/:id/adjustments/:adjId', authorize('billing:manage'), asyncHandler(controller.removeAdjustment));
 billingRouter.post('/orders/:id/redeem', authorize('billing:manage'), asyncHandler(controller.redeemPoints));
+billingRouter.put('/orders/:id/staff', authorize('billing:manage'), asyncHandler(controller.setOrderStaff));
 billingRouter.post('/orders/:id/cancel', authorize('billing:manage'), asyncHandler(controller.cancelOrder));
 
 billingRouter.get('/patients/:patientId/orders', authorize('billing:read'), asyncHandler(controller.patientOrders));

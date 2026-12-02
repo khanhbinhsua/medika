@@ -78,6 +78,13 @@ export async function redeemPoints(req: Request, res: Response) {
   noStore(res);
   res.json(await service.redeemToOrder(id, points, actor(req), meta(req)));
 }
+const staffBody = z.object({ staffId: z.string().uuid().nullable() });
+export async function setOrderStaff(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const { staffId } = staffBody.parse(req.body);
+  noStore(res);
+  res.json(await service.setOrderStaff(id, staffId, actor(req), meta(req)));
+}
 export async function patientOrders(req: Request, res: Response) {
   const { patientId } = patientParam.parse(req.params);
   noStore(res);

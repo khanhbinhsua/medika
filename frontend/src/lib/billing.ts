@@ -36,9 +36,10 @@ export const ADJUSTMENT_KIND_VI: Record<string, string> = { voucher: 'Voucher', 
 export interface Order {
   id: string; code: string; patientId: string; patientMrn?: string; status: string;
   subtotalVnd: number; totalVnd: number; paidVnd: number; remainingVnd: number; note: string | null; createdAt: string;
+  staffId: string | null; staffName: string | null;
   lines: OrderLine[]; payments: OrderPayment[]; adjustments: OrderAdjustment[];
 }
-export type OrderSummary = Omit<Order, 'lines' | 'payments' | 'adjustments'>;
+export type OrderSummary = Omit<Order, 'lines' | 'payments' | 'adjustments' | 'staffId' | 'staffName'>;
 
 export async function fetchCatalog(): Promise<Catalog> {
   const { data } = await apiClient.get<Catalog>('/billing/catalog');
@@ -80,6 +81,10 @@ export async function removeAdjustment(id: string, adjId: string): Promise<Order
 }
 export async function redeemPoints(id: string, points: number): Promise<Order> {
   const { data } = await apiClient.post<Order>(`/billing/orders/${id}/redeem`, { points });
+  return data;
+}
+export async function setOrderStaff(id: string, staffId: string | null): Promise<Order> {
+  const { data } = await apiClient.put<Order>(`/billing/orders/${id}/staff`, { staffId });
   return data;
 }
 export async function fetchPatientOrders(patientId: string): Promise<Order[]> {

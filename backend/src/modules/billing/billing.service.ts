@@ -8,6 +8,7 @@ import type { CreateOrderInput, AddLineInput, TakePaymentInput, ListOrdersQuery 
 import { toCsv } from '../report/report.service.js';
 import { balance as loyaltyBalance, getSettings as loyaltyGetSettings, earnOnPaid } from '../loyalty/loyalty.service.js';
 import { spendFromWallet } from '../wallet/wallet.service.js';
+import { commissionOnPaid } from '../commission/commission.service.js';
 
 type Db = typeof db | Transaction<Database>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -28,6 +29,7 @@ export interface OrderAdjustmentDto {
 export interface OrderDto {
   id: string; code: string; patientId: string; patientMrn?: string; status: string;
   subtotalVnd: number; totalVnd: number; paidVnd: number; remainingVnd: number; note: string | null; createdAt: string;
+  staffId: string | null; staffName: string | null;
   lines: OrderLineDto[]; payments: PaymentDto[]; adjustments: OrderAdjustmentDto[];
 }
 
@@ -143,6 +145,8 @@ export async function takePayment(orderId: string, input: TakePaymentInput, acto
       await materializePackages(trx, orderId, order.patient_id);
       // Tích điểm theo tổng tiền ròng của đơn (đã trừ voucher/điểm) — idempotent theo đơn.
       await earnOnPaid(trx, orderId, order.patient_id, total, actor.id);
+      // Hoa hồng cho nhân viên phụ trách (nếu có) — idempotent theo đơn.
+      await commissionOnPaid(trx, { orderId, staffId: order.staff_id, patientId: order.patient_id }, total, actor.id);
     }
 
     await writeAuditLog(trx, {
@@ -307,6 +311,24 @@ export async function cancelOrder(orderId: string, actor: Actor, meta: RequestMe
   });
 }
 
+/** Gán / bỏ nhân viên phụ trách đơn (để tính hoa hồng khi thu đủ) — chỉ khi đơn chưa chốt. */
+export async function setOrderStaff(orderId: string, staffId: string | null, actor: Actor, meta: RequestMeta): Promise<OrderDto> {
+  return db.transaction().execute(async (trx) => {
+    const order = await lockOrder(trx, orderId);
+    if (order.status === 'paid' || order.status === 'cancelled') throw new ConflictError('Đơn đã chốt/huỷ');
+    if (staffId) {
+      const u = await trx.selectFrom('users').select('id').where('id', '=', staffId).where('status', '=', 'active').executeTakeFirst();
+      if (!u) throw new NotFoundError('Nhân viên');
+    }
+    await trx.updateTable('orders').set({ staff_id: staffId, updated_at: new Date() }).where('id', '=', orderId).execute();
+    await writeAuditLog(trx, {
+      requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
+      action: 'ORDER_SET_STAFF', entityType: 'order', entityId: orderId, reason: staffId ?? 'bỏ gán', ipAddress: meta.ipAddress,
+    });
+    return loadOrder(trx, orderId);
+  });
+}
+
 export async function getOrder(orderId: string): Promise<OrderDto> {
   return loadOrder(db, orderId);
 }
@@ -316,7 +338,7 @@ export async function listByPatient(patientId: string): Promise<OrderDto[]> {
   return Promise.all(rows.map((r) => loadOrder(db, r.id)));
 }
 
-export type OrderSummaryDto = Omit<OrderDto, 'lines' | 'payments' | 'adjustments'>;
+export type OrderSummaryDto = Omit<OrderDto, 'lines' | 'payments' | 'adjustments' | 'staffId' | 'staffName'>;
 
 /** Sổ thanh toán (S18) — lọc theo trạng thái / mã đơn / MRN. */
 export async function listOrders(q: ListOrdersQuery): Promise<OrderSummaryDto[]> {
@@ -428,10 +450,11 @@ async function paidByOrder(orderIds: string[]): Promise<Map<string, number>> {
 async function loadOrder(ex: Db, orderId: string): Promise<OrderDto> {
   const o = await ex.selectFrom('orders').selectAll().where('id', '=', orderId).executeTakeFirst();
   if (!o) throw new NotFoundError('Đơn');
-  const [lines, payments, adjustments] = await Promise.all([
+  const [lines, payments, adjustments, staff] = await Promise.all([
     ex.selectFrom('order_lines').selectAll().where('order_id', '=', orderId).orderBy('created_at').execute(),
     ex.selectFrom('payments').selectAll().where('order_id', '=', orderId).orderBy('paid_at').execute(),
     ex.selectFrom('order_adjustments').selectAll().where('order_id', '=', orderId).orderBy('created_at').execute(),
+    o.staff_id ? ex.selectFrom('users').select('full_name').where('id', '=', o.staff_id).executeTakeFirst() : Promise.resolve(undefined),
   ]);
   const total = n(o.total_vnd);
   const subtotal = lines.reduce((s, l) => s + n(l.amount_vnd), 0);
@@ -440,6 +463,7 @@ async function loadOrder(ex: Db, orderId: string): Promise<OrderDto> {
     id: o.id, code: o.code, patientId: o.patient_id, status: o.status,
     subtotalVnd: subtotal, totalVnd: total, paidVnd: paid, remainingVnd: total - paid, note: o.note,
     createdAt: new Date(o.created_at).toISOString(),
+    staffId: o.staff_id, staffName: staff?.full_name ?? null,
     lines: lines.map((l) => ({ id: l.id, kind: l.kind, name: l.name, qty: l.qty, unitPriceVnd: n(l.unit_price_vnd), discountVnd: n(l.discount_vnd), amountVnd: n(l.amount_vnd) })),
     payments: payments.map((p) => ({ id: p.id, method: p.method, amountVnd: n(p.amount_vnd), paidAt: new Date(p.paid_at).toISOString() })),
     adjustments: adjustments.map((a) => ({ id: a.id, kind: a.kind, code: a.code, amountVnd: n(a.amount_vnd) })),

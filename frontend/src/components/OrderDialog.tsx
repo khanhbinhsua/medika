@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder, applyVoucher, removeAdjustment, redeemPoints,
+  getOrder, fetchCatalog, addLine, removeLine, takePayment, cancelOrder, applyVoucher, removeAdjustment, redeemPoints, setOrderStaff,
   vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE, METHOD_VI, METHODS, ADJUSTMENT_KIND_VI,
 } from '../lib/billing';
 import { fetchLoyalty } from '../lib/loyalty';
 import { fetchWallet } from '../lib/wallet';
+import { fetchStaff } from '../lib/commission';
 import { fetchPatient, fullName } from '../lib/patients';
 import { printReceipt } from '../lib/print';
 import { getErrorMessage } from '../lib/api-client';
@@ -21,7 +22,9 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const canManage = useAuthStore((s) => s.can)('billing:manage');
   const canLoyalty = useAuthStore((s) => s.can)('loyalty:read');
   const canWallet = useAuthStore((s) => s.can)('wallet:read');
+  const canCommission = useAuthStore((s) => s.can)('commission:read');
   const order = useQuery({ queryKey: ['order', orderId], queryFn: () => getOrder(orderId) });
+  const staffList = useQuery({ queryKey: ['commission-staff'], queryFn: fetchStaff, enabled: canManage && canCommission });
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: fetchCatalog, enabled: canManage });
   const patient = useQuery({
     queryKey: ['patient', order.data?.patientId],
@@ -77,6 +80,11 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
   const redeem = useMutation({
     mutationFn: () => redeemPoints(orderId, Number(points)),
     onSuccess: () => { setPoints(''); refresh(); toast.success('Đã đổi điểm'); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  const setStaff = useMutation({
+    mutationFn: (staffId: string | null) => setOrderStaff(orderId, staffId),
+    onSuccess: () => refresh(),
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
@@ -138,6 +146,24 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
                 </div>
               </div>
             )}
+
+            {/* Nhân viên phụ trách (hoa hồng) */}
+            {canManage && canCommission && !locked ? (
+              <div className="flex items-center gap-2">
+                <span className="field-label whitespace-nowrap">Nhân viên phụ trách</span>
+                <select
+                  value={o.staffId ?? ''}
+                  onChange={(e) => setStaff.mutate(e.target.value || null)}
+                  disabled={setStaff.isPending || !staffList.data}
+                  className={`${sel} flex-1`}
+                >
+                  <option value="">— Không gán —</option>
+                  {staffList.data?.map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}
+                </select>
+              </div>
+            ) : o.staffName ? (
+              <div className="text-xs text-ink-soft">Nhân viên phụ trách: <span className="font-medium text-ink">{o.staffName}</span></div>
+            ) : null}
 
             {/* Voucher / chiết khấu */}
             {canDiscount && (
