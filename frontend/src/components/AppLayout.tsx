@@ -6,10 +6,11 @@ import { cx } from './ui';
 import { IdleGuard } from './IdleGuard';
 import { ThemeToggle } from './ThemeToggle';
 import { BranchSwitcher } from './BranchSwitcher';
+import { GlobalSearch } from './GlobalSearch';
 
 type IconName =
   | 'dashboard' | 'patients' | 'calendar' | 'booking' | 'wallet' | 'clipboard'
-  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit';
+  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit' | 'box' | 'coin' | 'phone' | 'chat' | 'heart';
 
 interface NavItem {
   to: string;
@@ -32,6 +33,8 @@ const GROUPS: NavGroup[] = [
       { to: '/lich-hen', label: 'Lịch hẹn', icon: 'calendar', permission: 'appointment:read' },
       { to: '/dat-lich-online', label: 'Đặt lịch online', icon: 'booking', permission: 'booking:manage' },
       { to: '/thu-ngan', label: 'Thu ngân', icon: 'wallet', permission: 'billing:read' },
+      { to: '/voucher', label: 'Voucher', icon: 'megaphone', permission: 'voucher:read' },
+      { to: '/kho', label: 'Kho vật tư', icon: 'box', permission: 'inventory:read' },
     ],
   },
   {
@@ -41,12 +44,18 @@ const GROUPS: NavGroup[] = [
       { to: '/phac-do', label: 'Phác đồ', icon: 'clipboard', permission: 'treatment:read' },
       { to: '/khao-sat', label: 'Khảo sát', icon: 'survey', permission: 'survey:read' },
       { to: '/marketing', label: 'Marketing', icon: 'megaphone', permission: 'marketing:read' },
+      { to: '/cham-soc-tu-dong', label: 'Chăm sóc tự động', icon: 'heart', permission: 'marketing:read' },
+      { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
+      { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
     ],
   },
   {
     label: 'Phân tích',
-    items: [{ to: '/bao-cao', label: 'Báo cáo', icon: 'chart', permission: 'report:read' }],
+    items: [
+      { to: '/bao-cao', label: 'Báo cáo', icon: 'chart', permission: 'report:read' },
+      { to: '/hoa-hong', label: 'Hoa hồng', icon: 'coin', permission: 'commission:read' },
+    ],
   },
   {
     label: 'Quản trị',
@@ -108,7 +117,9 @@ export function AppLayout() {
               <span className="text-sm font-semibold tracking-tight">CRM Y Tế</span>
             </div>
 
-            <div className="flex-1" />
+            <div className="flex flex-1 justify-center px-2">
+              <GlobalSearch />
+            </div>
 
             <BranchSwitcher />
             <ThemeToggle />
@@ -251,6 +262,11 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
     users: (<><circle cx="6" cy="5.5" r="2" /><path d="M2.5 13c0-2 1.6-3.4 3.5-3.4S9.5 11 9.5 13" /><path d="M10.5 4a2 2 0 0 1 0 4M11 9.7c1.6.35 2.5 1.6 2.5 3.3" /></>),
     branch: (<path d="M2.5 13.5h11M4 13.5V5l4-2.5L12 5v8.5M6.5 13.5V10.5h3v3" />),
     audit: (<><path d="M8 2l5 2v3.6c0 3-2.2 5.1-5 5.9-2.8-.8-5-2.9-5-5.9V4z" /><path d="M6 8l1.4 1.4L10.4 6.4" /></>),
+    box: (<><path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z" /><path d="M2.5 5 8 7.8 13.5 5M8 7.8v6" /></>),
+    coin: (<><ellipse cx="8" cy="4.5" rx="5" ry="2.3" /><path d="M3 4.5v7c0 1.3 2.24 2.3 5 2.3s5-1 5-2.3v-7M3 8c0 1.3 2.24 2.3 5 2.3s5-1 5-2.3" /></>),
+    phone: (<path d="M5.2 2.6 6.5 5 5 6.4a8 8 0 0 0 3.6 3.6L10 8.5l2.4 1.3c.4.2.6.6.5 1l-.3 1.4a1.2 1.2 0 0 1-1.3.9C6.3 12.7 3.3 9.7 2.5 4.9a1.2 1.2 0 0 1 .9-1.3l1.4-.3c.4-.1.8.1 1 .5z" />),
+    chat: (<path d="M2.75 3.5h10.5v7H6.5L3.5 13V10.5H2.75z" />),
+    heart: (<path d="M8 13.3S2.5 10 2.5 6.2A2.7 2.7 0 0 1 8 5a2.7 2.7 0 0 1 5.5 1.2C13.5 10 8 13.3 8 13.3z" />),
   };
   return (
     <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

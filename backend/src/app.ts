@@ -32,6 +32,15 @@ import { bookingPublicRouter, bookingRouter } from './modules/booking/booking.ro
 import { billingRouter } from './modules/billing/billing.routes.js';
 import { encounterRouter } from './modules/encounters/encounters.routes.js';
 import { photoRouter } from './modules/photo/photo.routes.js';
+import { complaintsRouter } from './modules/complaints/complaints.routes.js';
+import { voucherRouter } from './modules/voucher/voucher.routes.js';
+import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
+import { walletRouter } from './modules/wallet/wallet.routes.js';
+import { inventoryRouter } from './modules/inventory/inventory.routes.js';
+import { commissionRouter } from './modules/commission/commission.routes.js';
+import { telesaleRouter } from './modules/telesale/telesale.routes.js';
+import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
+import { careAutomationRouter } from './modules/care-automation/care-automation.routes.js';
 import { dklinkWebhookRouter } from './modules/dklink/dklink.routes.js';
 
 export function createApp() {
@@ -125,6 +134,17 @@ export function createApp() {
   app.use('/api/billing', billingRouter);
   app.use('/api/encounters', encounterRouter);
   app.use('/api/photos', photoRouter);
+  app.use('/api/complaints', complaintsRouter);
+  app.use('/api/vouchers', voucherRouter);
+  app.use('/api/loyalty', loyaltyRouter);
+  app.use('/api/wallet', walletRouter);
+  app.use('/api/inventory', inventoryRouter);
+  app.use('/api/commission', commissionRouter);
+  app.use('/api/telesale', telesaleRouter);
+  // Webhook Zalo OA (public, secret) đặt trước router staff /api/zalo.
+  app.use('/api/zalo/webhook', zaloWebhookRouter);
+  app.use('/api/zalo', zaloRouter);
+  app.use('/api/care-automation', careAutomationRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

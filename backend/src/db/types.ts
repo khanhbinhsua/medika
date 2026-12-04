@@ -179,6 +179,7 @@ export interface AppointmentsTable {
   patient_id: string;
   doctor_id: string;
   branch_id: string | null;
+  customer_package_id: string | null;
   source: Generated<string>;
   scheduled_start: Timestamp;
   scheduled_end: Timestamp;
@@ -466,6 +467,36 @@ export interface CustomerSegmentsTable {
   updated_at: Timestamp;
 }
 
+export type CareTrigger = 'birthday' | 'recall' | 'dormant' | 'post_treatment';
+export type CareRuleKind = 'marketing' | 'treatment_next' | 'custom';
+
+export interface CareAutomationRulesTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  trigger: CareTrigger;
+  offset_days: Generated<number>;
+  cooldown_days: Generated<number>;
+  kind: Generated<CareRuleKind>;
+  message: string;
+  segment_id: string | null;
+  require_consent: Generated<boolean>;
+  enabled: Generated<boolean>;
+  last_run_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CareAutomationSendsTable {
+  id: Generated<string>;
+  rule_id: string;
+  patient_id: string;
+  notification_id: string | null;
+  status: 'sent' | 'failed';
+  sent_at: Timestamp;
+}
+
 export interface CampaignsTable {
   id: Generated<string>;
   name: string;
@@ -664,6 +695,7 @@ export interface OrdersTable {
   status: Generated<OrderStatus>;
   total_vnd: Numeric;
   note: string | null;
+  staff_id: string | null;
   created_by: string;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -743,6 +775,242 @@ export interface EncounterVersionsTable {
   created_at: Timestamp;
 }
 
+export type VoucherDiscountType = 'percent' | 'fixed';
+
+export interface VouchersTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  campaign: string | null;
+  discount_type: VoucherDiscountType;
+  percent: number | null;
+  amount_vnd: Numeric | null;
+  max_discount_vnd: Numeric | null;
+  min_order_vnd: Numeric;
+  valid_from: Date | null;
+  valid_to: Date | null;
+  usage_limit: number | null;
+  used_count: Generated<number>;
+  per_patient_limit: number | null;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export interface OrderAdjustmentsTable {
+  id: Generated<string>;
+  order_id: string;
+  kind: 'voucher' | 'points';
+  ref_id: string | null;
+  code: string | null;
+  amount_vnd: Numeric;
+  points: number | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type LoyaltyTxnKind = 'earn' | 'redeem' | 'adjust';
+
+export interface LoyaltySettingsTable {
+  id: Generated<string>;
+  earn_per_vnd: Numeric;
+  redeem_vnd_per_point: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface LoyaltyTransactionsTable {
+  id: Generated<string>;
+  patient_id: string;
+  points: number;
+  kind: LoyaltyTxnKind;
+  order_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+
+export interface ComplaintsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  patient_id: string;
+  category: string;
+  severity: Generated<string>;
+  status: Generated<ComplaintStatus>;
+  title: string;
+  detail_enc: Buffer | null;
+  assigned_to: string | null;
+  resolution_enc: Buffer | null;
+  resolved_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type WalletTxnKind = 'topup' | 'bonus' | 'spend' | 'transfer_in' | 'transfer_out' | 'adjust';
+
+export interface PatientWalletsTable {
+  patient_id: string;
+  locked: Generated<boolean>;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface WalletTransactionsTable {
+  id: Generated<string>;
+  patient_id: string;
+  amount_vnd: Numeric;
+  kind: WalletTxnKind;
+  order_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export type InventoryMovementKind = 'receipt' | 'issue' | 'adjust';
+
+export interface InventoryItemsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  unit: Generated<string>;
+  category: string | null;
+  cost_vnd: Numeric;
+  reorder_level: Generated<number>;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface InventoryMovementsTable {
+  id: Generated<string>;
+  item_id: string;
+  kind: InventoryMovementKind;
+  qty: number;
+  unit_cost_vnd: Numeric | null;
+  reason: string | null;
+  supplier: string | null;
+  note: string | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type CommissionKind = 'sale' | 'referral';
+export type CommissionStatus = 'pending' | 'paid';
+
+export interface CommissionRatesTable {
+  user_id: string;
+  rate_pct: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface CommissionEntriesTable {
+  id: Generated<string>;
+  kind: CommissionKind;
+  order_id: string | null;
+  patient_id: string | null;
+  earner_user_id: string | null;
+  earner_referrer_id: string | null;
+  base_vnd: Numeric;
+  rate_pct: Numeric;
+  amount_vnd: Numeric;
+  status: Generated<CommissionStatus>;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  paid_at: Timestamp | null;
+}
+
+export interface CommissionSettingsTable {
+  id: Generated<string>;
+  referral_rate_pct: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface ReferrersTable {
+  id: Generated<string>;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type ReferrerKind = 'patient' | 'external';
+
+export interface PatientReferralsTable {
+  patient_id: string;
+  referrer_kind: ReferrerKind;
+  referrer_patient_id: string | null;
+  referrer_id: string | null;
+  rewarded_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type TelesaleCampaignStatus = 'active' | 'closed';
+export type TelesaleTaskStatus = 'pending' | 'in_progress' | 'done';
+export type TelesaleCallOutcome = 'answered' | 'no_answer' | 'busy' | 'refused' | 'callback' | 'converted' | 'wrong_number';
+
+export interface TelesaleCampaignsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  description: string | null;
+  status: Generated<TelesaleCampaignStatus>;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface TelesaleTasksTable {
+  id: Generated<string>;
+  campaign_id: string | null;
+  patient_id: string;
+  assigned_to: string | null;
+  status: Generated<TelesaleTaskStatus>;
+  outcome: string | null;
+  converted: Generated<boolean>;
+  callback_at: Timestamp | null;
+  note: string | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface TelesaleCallsTable {
+  id: Generated<string>;
+  task_id: string;
+  outcome: TelesaleCallOutcome;
+  note: string | null;
+  callback_at: Timestamp | null;
+  called_by: string;
+  called_at: Timestamp;
+}
+
+export interface ZaloConversationsTable {
+  id: Generated<string>;
+  oa_user_id: string;
+  display_name: string | null;
+  patient_id: string | null;
+  status: Generated<'open' | 'closed'>;
+  unread: Generated<number>;
+  last_message_at: Timestamp;
+  created_at: Timestamp;
+}
+
+export interface ZaloMessagesTable {
+  id: Generated<string>;
+  conversation_id: string;
+  direction: 'in' | 'out';
+  content: string;
+  provider_message_id: string | null;
+  sent_by: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -795,4 +1063,25 @@ export interface Database {
   encounters: EncountersTable;
   encounter_versions: EncounterVersionsTable;
   clinical_photos: ClinicalPhotosTable;
+  complaints: ComplaintsTable;
+  vouchers: VouchersTable;
+  order_adjustments: OrderAdjustmentsTable;
+  loyalty_settings: LoyaltySettingsTable;
+  loyalty_transactions: LoyaltyTransactionsTable;
+  patient_wallets: PatientWalletsTable;
+  wallet_transactions: WalletTransactionsTable;
+  inventory_items: InventoryItemsTable;
+  inventory_movements: InventoryMovementsTable;
+  commission_rates: CommissionRatesTable;
+  commission_entries: CommissionEntriesTable;
+  commission_settings: CommissionSettingsTable;
+  referrers: ReferrersTable;
+  patient_referrals: PatientReferralsTable;
+  telesale_campaigns: TelesaleCampaignsTable;
+  telesale_tasks: TelesaleTasksTable;
+  telesale_calls: TelesaleCallsTable;
+  zalo_conversations: ZaloConversationsTable;
+  zalo_messages: ZaloMessagesTable;
+  care_automation_rules: CareAutomationRulesTable;
+  care_automation_sends: CareAutomationSendsTable;
 }

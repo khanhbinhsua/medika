@@ -18,10 +18,16 @@ import { ReportsPage } from './pages/ReportsPage';
 import { TreatmentPlansPage } from './pages/TreatmentPlansPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { MarketingPage } from './pages/MarketingPage';
+import { CareAutomationPage } from './pages/CareAutomationPage';
 import { SurveysPage } from './pages/SurveysPage';
 import { SpendingPage } from './pages/SpendingPage';
 import { BranchesPage } from './pages/BranchesPage';
 import { BillingPage } from './pages/BillingPage';
+import { VouchersPage } from './pages/VouchersPage';
+import { InventoryPage } from './pages/InventoryPage';
+import { CommissionPage } from './pages/CommissionPage';
+import { TelesalePage } from './pages/TelesalePage';
+import { ZaloInboxPage } from './pages/ZaloInboxPage';
 import { PublicBookingPage } from './pages/PublicBookingPage';
 import { BookingInboxPage } from './pages/BookingInboxPage';
 import { UsersPage } from './pages/UsersPage';
@@ -140,6 +146,7 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['marketing:read']} />}>
               <Route path="/marketing" element={<MarketingPage />} />
+              <Route path="/cham-soc-tu-dong" element={<CareAutomationPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['survey:read']} />}>
@@ -166,6 +173,26 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['billing:read']} />}>
               <Route path="/thu-ngan" element={<BillingPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['voucher:read']} />}>
+              <Route path="/voucher" element={<VouchersPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['inventory:read']} />}>
+              <Route path="/kho" element={<InventoryPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['commission:read']} />}>
+              <Route path="/hoa-hong" element={<CommissionPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['telesale:read']} />}>
+              <Route path="/telesale" element={<TelesalePage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['zalo:read']} />}>
+              <Route path="/zalo" element={<ZaloInboxPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['audit:read']} />}>

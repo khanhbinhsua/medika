@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchPatient, fullName, ageFrom, formatDate, GENDER_LABELS, STATUS_LABELS } from '../lib/patients';
+import { fetchConditions, SEVERITY_VI } from '../lib/conditions';
+import { fetchComplaints, isOpenComplaint } from '../lib/complaints';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
 import { Alert, Badge, Button, DataPlate, Skeleton } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
+import { PatientKpiTiles } from '../components/PatientKpiTiles';
 import { PatientClinicalTabs } from '../components/PatientClinicalTabs';
 import { PatientConsents } from '../components/PatientConsents';
+import { ReferralCard } from '../components/ReferralCard';
 import { DeletePatientDialog } from '../components/DeletePatientDialog';
 
 export function PatientDetailPage() {
@@ -22,6 +26,20 @@ export function PatientDetailPage() {
     queryFn: () => fetchPatient(patientId!),
     enabled: !!patientId,
   });
+
+  const conditions = useQuery({
+    queryKey: ['conditions', patientId],
+    queryFn: () => fetchConditions(patientId!),
+    enabled: !!patientId && can('condition:read'),
+  });
+  const allergies = conditions.data?.allergies ?? [];
+
+  const complaints = useQuery({
+    queryKey: ['complaints', patientId],
+    queryFn: () => fetchComplaints(patientId!),
+    enabled: !!patientId && can('complaint:read'),
+  });
+  const openComplaints = (complaints.data ?? []).filter((c) => isOpenComplaint(c.status));
 
   if (isError) {
     return (
@@ -64,6 +82,27 @@ export function PatientDetailPage() {
         }
       />
 
+      {/* Cảnh báo dị ứng — đập vào mắt ngay đầu hồ sơ (S11 · must) */}
+      {allergies.length > 0 && (
+        <Alert tone="warn">
+          <span className="font-semibold">⚠ Dị ứng:</span>{' '}
+          {allergies
+            .map((a) => `${a.allergyName}${a.severity ? ` (${SEVERITY_VI[a.severity] ?? a.severity})` : ''}`)
+            .join(' · ')}
+        </Alert>
+      )}
+
+      {/* Khiếu nại đang mở — nhắc nhân viên lưu ý (S11 · must) */}
+      {openComplaints.length > 0 && (
+        <Alert tone="warn">
+          <span className="font-semibold">⚠ {openComplaints.length} khiếu nại đang mở:</span>{' '}
+          {openComplaints.map((c) => c.title).join(' · ')}
+        </Alert>
+      )}
+
+      {/* 4 ô chỉ số: chi tiêu · công nợ · buổi còn lại · lượt đến */}
+      <PatientKpiTiles patientId={data.id} />
+
       {/* Tấm định danh: cụm thông tin cần liếc là thấy, đặt ngay đầu trang */}
       <section className="plate">
         <SectionHead>Định danh</SectionHead>
@@ -82,6 +121,8 @@ export function PatientDetailPage() {
           <DataPlate label="Địa chỉ" value={data.address} mono={false} />
         </div>
       </section>
+
+      {can('commission:read') && <ReferralCard patientId={data.id} />}
 
       <section className="plate">
         <SectionHead>Nhật ký hồ sơ</SectionHead>

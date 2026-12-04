@@ -122,7 +122,7 @@ function segmentQuery(criteria: SegmentCriteria, opts: { requireMarketingConsent
   return q;
 }
 
-async function evalSegmentIds(criteria: SegmentCriteria, opts: { requireMarketingConsent?: boolean } = {}): Promise<string[]> {
+export async function evalSegmentIds(criteria: SegmentCriteria, opts: { requireMarketingConsent?: boolean } = {}): Promise<string[]> {
   const rows = await segmentQuery(criteria, opts).select('p.id').execute();
   return rows.map((r) => r.id);
 }
