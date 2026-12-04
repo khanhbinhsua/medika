@@ -6,7 +6,7 @@ import { vnd } from '../lib/billing';
 import { fetchPatients, fullName, type Patient } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton } from './ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton } from './ui';
 import { DialogShell } from './DialogShell';
 
 export function WalletTab({ patientId }: { patientId: string }) {
@@ -82,8 +82,8 @@ function TopupDialog({ patientId, onClose, onDone }: { patientId: string; onClos
   return (
     <DialogShell eyebrow="Ví trả trước" title="Nạp tiền vào ví" onClose={onClose} maxWidth="max-w-md">
       <form className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); if (Number(amount) > 0) topup.mutate(); }}>
-        <Field label="Số tiền nạp (₫) *"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} /></Field>
-        <Field label="Tiền tặng kèm (₫)"><Input inputMode="numeric" value={bonus} onChange={(e) => setBonus(e.target.value.replace(/[^\d]/g, ''))} /></Field>
+        <Field label="Số tiền nạp (₫) *"><MoneyInput value={amount} onValueChange={setAmount} /></Field>
+        <Field label="Tiền tặng kèm (₫)"><MoneyInput value={bonus} onValueChange={setBonus} /></Field>
         <Field label="Ghi chú (vd: hình thức nạp)"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tiền mặt / chuyển khoản…" /></Field>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
@@ -142,7 +142,7 @@ function TransferDialog({ patientId, balance, onClose, onDone }: { patientId: st
           </Field>
         )}
 
-        <Field label="Số tiền chuyển (₫) *"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} /></Field>
+        <Field label="Số tiền chuyển (₫) *"><MoneyInput value={amount} onValueChange={setAmount} /></Field>
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>

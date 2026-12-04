@@ -17,7 +17,7 @@ import {
 import type { TreatmentPlan, TreatmentPlanStatus } from '../lib/treatment';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { NewTreatmentPlanDialog } from '../components/NewTreatmentPlanDialog';
 
@@ -193,11 +193,10 @@ function PlanCard({ plan, onChange }: { plan: TreatmentPlan; onChange: () => voi
           {writable && (
             <div className="flex gap-2">
               <Input value={newStepTitle} onChange={(e) => setNewStepTitle(e.target.value)} placeholder="Thêm bước mới…" className="flex-1" />
-              <Input
+              <MoneyInput
                 value={newStepCost}
-                onChange={(e) => setNewStepCost(e.target.value)}
+                onValueChange={setNewStepCost}
                 placeholder="Chi phí"
-                inputMode="numeric"
                 className="tabular w-28"
               />
               <Button

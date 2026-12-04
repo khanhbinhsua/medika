@@ -19,7 +19,7 @@ import {
 import type { SegmentCriteria, Campaign } from '../lib/marketing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -184,10 +184,10 @@ function CreateSegmentDialog({ onClose }: { onClose: () => void }) {
             <Input inputMode="numeric" value={c.newWithinDays ?? ''} onChange={(e) => setC({ ...c, newWithinDays: num(e.target.value) })} className="tabular" />
           </Field>
           <Field label="Tổng chi tiêu tối thiểu (₫)" hint="Khách VIP">
-            <Input inputMode="numeric" value={c.minTotalSpend ?? ''} onChange={(e) => setC({ ...c, minTotalSpend: num(e.target.value) })} className="tabular" />
+            <MoneyInput value={c.minTotalSpend ?? ''} onValueChange={(v) => setC({ ...c, minTotalSpend: v ? Number(v) : undefined })} className="tabular" />
           </Field>
           <Field label="Tổng chi tiêu tối đa (₫)">
-            <Input inputMode="numeric" value={c.maxTotalSpend ?? ''} onChange={(e) => setC({ ...c, maxTotalSpend: num(e.target.value) })} className="tabular" />
+            <MoneyInput value={c.maxTotalSpend ?? ''} onValueChange={(v) => setC({ ...c, maxTotalSpend: v ? Number(v) : undefined })} className="tabular" />
           </Field>
         </div>
         <div className="flex items-center gap-3">

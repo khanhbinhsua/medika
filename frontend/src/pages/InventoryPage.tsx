@@ -9,7 +9,7 @@ import {
 import { vnd } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -160,7 +160,7 @@ function ItemDialog({ id, canManage, onClose }: { id: string; canManage: boolean
               <ActionForm onSubmit={() => Number(f.qty) > 0 && receive.mutate()} onCancel={() => setAction('none')} loading={receive.isPending} submit="Nhập kho" disabled={!f.qty || Number(f.qty) <= 0}>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Số lượng nhập *"><Input inputMode="numeric" value={f.qty ?? ''} onChange={(e) => set('qty', digits(e.target.value))} /></Field>
-                  <Field label="Đơn giá nhập (₫)"><Input inputMode="numeric" value={f.cost ?? ''} onChange={(e) => set('cost', digits(e.target.value))} /></Field>
+                  <Field label="Đơn giá nhập (₫)"><MoneyInput value={f.cost ?? ''} onValueChange={(v) => set('cost', v)} /></Field>
                 </div>
                 <Field label="Nhà cung cấp"><Input value={f.supplier ?? ''} onChange={(e) => set('supplier', e.target.value)} /></Field>
                 <Field label="Ghi chú"><Input value={f.note ?? ''} onChange={(e) => set('note', e.target.value)} /></Field>
@@ -261,7 +261,7 @@ function CreateItemDialog({ onClose }: { onClose: () => void }) {
           <Field label="Nhóm"><Input value={f.category ?? ''} onChange={(e) => set('category', e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Đơn giá nhập (₫)"><Input inputMode="numeric" value={f.cost ?? ''} onChange={(e) => set('cost', digits(e.target.value))} /></Field>
+          <Field label="Đơn giá nhập (₫)"><MoneyInput value={f.cost ?? ''} onValueChange={(v) => set('cost', v)} /></Field>
           <Field label="Tồn tối thiểu (cảnh báo)"><Input inputMode="numeric" value={f.reorder ?? ''} onChange={(e) => set('reorder', digits(e.target.value))} /></Field>
         </div>
         <div className="flex justify-end gap-2">

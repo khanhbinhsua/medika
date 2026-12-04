@@ -12,7 +12,7 @@ import { fetchPatient, fullName } from '../lib/patients';
 import { printReceipt } from '../lib/print';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Input, Alert, Badge, Skeleton } from './ui';
+import { Button, Field, Input, MoneyInput, Alert, Badge, Skeleton } from './ui';
 import { DialogShell } from './DialogShell';
 
 const sel = 'h-9 w-full rounded-md border border-rule-strong bg-surface px-2 text-sm text-ink';
@@ -224,7 +224,7 @@ export function OrderDialog({ orderId, onClose, onChanged }: { orderId: string; 
                   </select>
                 </Field>
                 <Field label="Số tiền (₫)">
-                  <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} placeholder={String(o.remainingVnd)} />
+                  <MoneyInput value={amount} onValueChange={setAmount} placeholder={o.remainingVnd.toLocaleString('vi-VN')} />
                 </Field>
                 <Button type="submit" loading={pay.isPending} disabled={!amount || Number(amount) <= 0 || prepaidShort}>Thu tiền</Button>
                 {method === 'prepaid' && canWallet && (

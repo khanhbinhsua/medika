@@ -13,7 +13,7 @@ import {
 } from '../lib/spending';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Input, Alert, Badge, Skeleton } from './ui';
+import { Button, Field, Input, MoneyInput, Alert, Badge, Skeleton } from './ui';
 
 const selectCls = 'h-9 w-full rounded border border-rule-strong bg-surface px-2 text-sm text-ink';
 const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('vi-VN') : '—');
@@ -153,7 +153,7 @@ function AddForm({ patientId, onDone }: { patientId: string; onDone: () => void 
         <Input type="date" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} />
       </Field>
       <Field label="Số tiền (₫)">
-        <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" />
+        <MoneyInput value={amount} onValueChange={setAmount} placeholder="0" />
       </Field>
       <Field label="Loại">
         <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectCls}>

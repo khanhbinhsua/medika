@@ -63,6 +63,27 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   );
 });
 
+/**
+ * Ô nhập tiền VND: hiện số nhóm hàng nghìn (1.500.000) khi gõ, nhưng báo ra chuỗi
+ * CHỈ GỒM CHỮ SỐ qua onValueChange để lưu/parse như trước. Dùng cho mọi ô nhập tiền.
+ */
+type MoneyInputProps = Omit<InputProps, 'value' | 'onChange' | 'inputMode'> & {
+  value: string | number | null | undefined;
+  onValueChange: (digits: string) => void;
+};
+export function MoneyInput({ value, onValueChange, ...rest }: MoneyInputProps) {
+  const raw = value === null || value === undefined ? '' : String(value).replace(/[^\d]/g, '');
+  const display = raw ? Number(raw).toLocaleString('vi-VN') : '';
+  return (
+    <Input
+      {...rest}
+      inputMode="numeric"
+      value={display}
+      onChange={(e) => onValueChange(e.target.value.replace(/[^\d]/g, ''))}
+    />
+  );
+}
+
 export function Field({
   label,
   hint,

@@ -7,7 +7,7 @@ import {
 } from '../lib/vouchers';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -120,13 +120,13 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         {discountType === 'percent' ? (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Phần trăm (%) *"><Input inputMode="numeric" value={f.percent ?? ''} onChange={(e) => set('percent', e.target.value.replace(/[^\d]/g, ''))} /></Field>
-            <Field label="Giảm tối đa (₫)"><Input inputMode="numeric" value={f.maxDiscountVnd ?? ''} onChange={(e) => set('maxDiscountVnd', e.target.value.replace(/[^\d]/g, ''))} /></Field>
+            <Field label="Giảm tối đa (₫)"><MoneyInput value={f.maxDiscountVnd ?? ''} onValueChange={(v) => set('maxDiscountVnd', v)} /></Field>
           </div>
         ) : (
-          <Field label="Số tiền giảm (₫) *"><Input inputMode="numeric" value={f.amountVnd ?? ''} onChange={(e) => set('amountVnd', e.target.value.replace(/[^\d]/g, ''))} /></Field>
+          <Field label="Số tiền giảm (₫) *"><MoneyInput value={f.amountVnd ?? ''} onValueChange={(v) => set('amountVnd', v)} /></Field>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Đơn tối thiểu (₫)"><Input inputMode="numeric" value={f.minOrderVnd ?? ''} onChange={(e) => set('minOrderVnd', e.target.value.replace(/[^\d]/g, ''))} /></Field>
+          <Field label="Đơn tối thiểu (₫)"><MoneyInput value={f.minOrderVnd ?? ''} onValueChange={(v) => set('minOrderVnd', v)} /></Field>
           <Field label="Giới hạn lượt dùng"><Input inputMode="numeric" value={f.usageLimit ?? ''} onChange={(e) => set('usageLimit', e.target.value.replace(/[^\d]/g, ''))} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">

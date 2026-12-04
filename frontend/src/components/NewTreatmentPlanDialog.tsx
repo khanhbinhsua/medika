@@ -6,7 +6,7 @@ import { fetchPatients, fullName } from '../lib/patients';
 import { createPlan, createFromTemplate, listTemplates, formatVnd } from '../lib/treatment';
 import type { TreatmentPlan } from '../lib/treatment';
 import { DialogShell } from './DialogShell';
-import { Button, Input, Field, Alert } from './ui';
+import { Button, Input, MoneyInput, Field, Alert } from './ui';
 
 interface Doctor {
   id: string;
@@ -174,11 +174,10 @@ export function NewTreatmentPlanDialog({
                       placeholder={`Bước ${i + 1}`}
                       className="flex-1"
                     />
-                    <Input
+                    <MoneyInput
                       value={s.cost}
-                      onChange={(e) => setSteps((prev) => prev.map((x, j) => (j === i ? { ...x, cost: e.target.value } : x)))}
+                      onValueChange={(v) => setSteps((prev) => prev.map((x, j) => (j === i ? { ...x, cost: v } : x)))}
                       placeholder="Chi phí"
-                      inputMode="numeric"
                       className="tabular w-28"
                     />
                     {steps.length > 1 && (
