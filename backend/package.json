@@ -34,6 +34,7 @@
     "restore": "node scripts/restore.mjs",
     "verify:encryption": "tsx src/db/verify-encryption-at-rest.ts",
     "reminders:dispatch": "tsx src/jobs/dispatch-reminders.ts",
+    "care:dispatch": "tsx src/jobs/dispatch-care-automation.ts",
     "smoke:reminders": "tsx src/db/reset-dev-mfa.ts && node scripts/smoke-reminders.mjs",
     "smoke:reports": "tsx src/db/reset-dev-mfa.ts && node scripts/smoke-reports.mjs",
     "smoke:conditions": "tsx src/db/reset-dev-mfa.ts && node scripts/smoke-conditions.mjs",

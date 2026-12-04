@@ -18,6 +18,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { TreatmentPlansPage } from './pages/TreatmentPlansPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { MarketingPage } from './pages/MarketingPage';
+import { CareAutomationPage } from './pages/CareAutomationPage';
 import { SurveysPage } from './pages/SurveysPage';
 import { SpendingPage } from './pages/SpendingPage';
 import { BranchesPage } from './pages/BranchesPage';
@@ -145,6 +146,7 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['marketing:read']} />}>
               <Route path="/marketing" element={<MarketingPage />} />
+              <Route path="/cham-soc-tu-dong" element={<CareAutomationPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['survey:read']} />}>

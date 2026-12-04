@@ -467,6 +467,36 @@ export interface CustomerSegmentsTable {
   updated_at: Timestamp;
 }
 
+export type CareTrigger = 'birthday' | 'recall' | 'dormant' | 'post_treatment';
+export type CareRuleKind = 'marketing' | 'treatment_next' | 'custom';
+
+export interface CareAutomationRulesTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  trigger: CareTrigger;
+  offset_days: Generated<number>;
+  cooldown_days: Generated<number>;
+  kind: Generated<CareRuleKind>;
+  message: string;
+  segment_id: string | null;
+  require_consent: Generated<boolean>;
+  enabled: Generated<boolean>;
+  last_run_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CareAutomationSendsTable {
+  id: Generated<string>;
+  rule_id: string;
+  patient_id: string;
+  notification_id: string | null;
+  status: 'sent' | 'failed';
+  sent_at: Timestamp;
+}
+
 export interface CampaignsTable {
   id: Generated<string>;
   name: string;
@@ -1052,4 +1082,6 @@ export interface Database {
   telesale_calls: TelesaleCallsTable;
   zalo_conversations: ZaloConversationsTable;
   zalo_messages: ZaloMessagesTable;
+  care_automation_rules: CareAutomationRulesTable;
+  care_automation_sends: CareAutomationSendsTable;
 }
