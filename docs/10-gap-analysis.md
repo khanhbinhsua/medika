@@ -44,6 +44,19 @@ Triển khai theo 3 đợt (xem `docs/10-gap-analysis.md` lịch sử + git log)
 **Kiểm thử:** build+lint xanh cả BE/FE; chưa chạy runtime (worktree chưa cấu hình DB/env) nên
 các màn mới (lịch/bảng/tìm toàn cục/khiếu nại) chưa test trên trình duyệt.
 
+## Cập nhật tiến độ (2026-12-04)
+
+- **#14 Lịch sử thay đổi lịch hẹn (S08)** ✅: bảng `appointment_events` (migration 043) ghi
+  các thay đổi **không PHI** (tạo / đổi giờ / đổi phòng / đổi trạng thái / huỷ) cùng người
+  thực hiện; API `GET /appointments/:id/history`; FE: nút "Lịch sử thay đổi" (timeline) trên
+  thẻ lịch hẹn. Tái dùng quyền `appointment:read` → không cần đăng nhập lại. Lý do khám/huỷ
+  vẫn mã hoá ở bảng `appointments`, không đưa vào nhật ký này.
+- **#32 Tự sinh lịch hỏi thăm sau điều trị (F04)** ✅ (đã làm ở nhánh CSKH tự động): trigger
+  `post_treatment` trong module `care-automation`.
+
+**Must còn thiếu:** #24 ký màn hình phiếu đồng ý (chữ ký tay), #10/13 panel "Lịch hẹn mới"
+điền sẵn từ nhiều nơi.
+
 ---
 
 ## A. MUST — bắt buộc cho bản dùng được

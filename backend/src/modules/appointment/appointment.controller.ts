@@ -70,3 +70,9 @@ export async function cancel(req: Request, res: Response) {
   noStore(res);
   res.json(await service.cancelAppointment(appointmentId, reason, actor(req), meta(req)));
 }
+
+export async function history(req: Request, res: Response) {
+  const { appointmentId } = idParam.parse(req.params);
+  noStore(res);
+  res.json(await service.listAppointmentEvents(appointmentId));
+}

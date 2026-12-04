@@ -204,6 +204,25 @@ export interface AppointmentNotesTable {
   created_at: Timestamp;
 }
 
+export type AppointmentEventType = 'created' | 'rescheduled' | 'status_changed' | 'cancelled';
+
+/** #14 — nhật ký thay đổi lịch hẹn (không PHI): đổi giờ/phòng/trạng thái/huỷ. */
+export interface AppointmentEventsTable {
+  id: Generated<string>;
+  appointment_id: string;
+  event_type: AppointmentEventType;
+  old_start: Timestamp | null;
+  new_start: Timestamp | null;
+  old_end: Timestamp | null;
+  new_end: Timestamp | null;
+  old_room: string | null;
+  new_room: string | null;
+  old_status: string | null;
+  new_status: string | null;
+  actor_id: string;
+  created_at: Timestamp;
+}
+
 export interface PatientPortalAccountsTable {
   id: Generated<string>;
   patient_id: string;
@@ -1027,6 +1046,7 @@ export interface Database {
   patient_consents: PatientConsentsTable;
   appointments: AppointmentsTable;
   appointment_notes: AppointmentNotesTable;
+  appointment_events: AppointmentEventsTable;
   appointment_reminders: AppointmentRemindersTable;
   patient_portal_accounts: PatientPortalAccountsTable;
   patient_portal_sessions: PatientPortalSessionsTable;

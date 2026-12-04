@@ -88,6 +88,37 @@ export async function cancelAppointment(id: string, reason: string) {
   return data;
 }
 
+// ── Lịch sử thay đổi lịch hẹn (#14) ───────────────────────────────────
+
+export type AppointmentEventType = 'created' | 'rescheduled' | 'status_changed' | 'cancelled';
+
+export interface AppointmentEvent {
+  id: string;
+  eventType: AppointmentEventType;
+  oldStart: string | null;
+  newStart: string | null;
+  oldEnd: string | null;
+  newEnd: string | null;
+  oldRoom: string | null;
+  newRoom: string | null;
+  oldStatus: AppointmentStatus | null;
+  newStatus: AppointmentStatus | null;
+  actorName: string;
+  createdAt: string;
+}
+
+export const APPOINTMENT_EVENT_LABELS: Record<AppointmentEventType, string> = {
+  created: 'Tạo lịch',
+  rescheduled: 'Đổi lịch',
+  status_changed: 'Đổi trạng thái',
+  cancelled: 'Huỷ lịch',
+};
+
+export async function fetchAppointmentHistory(id: string) {
+  const { data } = await apiClient.get<AppointmentEvent[]>(`/appointments/${id}/history`);
+  return data;
+}
+
 // ── Đơn thuốc ─────────────────────────────────────────────────────────
 
 export interface Prescription {

@@ -24,6 +24,7 @@ import { NewAppointmentDialog } from '../components/NewAppointmentDialog';
 import { AppointmentsCalendar } from '../components/AppointmentsCalendar';
 import { AppointmentsBoard } from '../components/AppointmentsBoard';
 import { ReminderStatus } from '../components/ReminderStatus';
+import { AppointmentHistory } from '../components/AppointmentHistory';
 
 const PAGE_SIZE = 20;
 type ViewMode = 'list' | 'calendar' | 'board';
@@ -375,7 +376,10 @@ function AppointmentCard({
             <p className="mt-2 text-sm text-danger">Lý do huỷ: {a.cancelReason}</p>
           )}
 
-          <ReminderStatus appointmentId={a.id} />
+          <div className="flex flex-wrap gap-x-4">
+            <ReminderStatus appointmentId={a.id} />
+            <AppointmentHistory appointmentId={a.id} />
+          </div>
         </div>
 
         {!closed && (canWrite || canCancel) && (

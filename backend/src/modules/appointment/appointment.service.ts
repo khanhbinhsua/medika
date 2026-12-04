@@ -1,6 +1,6 @@
 import type { Transaction } from 'kysely';
 import { db } from '../../db/index.js';
-import type { Database, AppointmentStatus } from '../../db/types.js';
+import type { Database, AppointmentStatus, AppointmentEventType } from '../../db/types.js';
 import { writeAuditLog, writePhiAccessLog, writePhiAccessLogs } from '../../audit/audit-logger.js';
 import { NotFoundError, ConflictError, ValidationError } from '../../middleware/errors.js';
 import { loadDek, loadDeks } from '../../crypto/dek-store.js';
@@ -116,6 +116,16 @@ export async function createAppointment(
         accessType: 'create',
         fieldsAccessed: ['appointment'],
         ipAddress: meta.ipAddress,
+      });
+
+      await recordEvent(trx, {
+        appointmentId: row.id,
+        eventType: 'created',
+        actorId: actor.id,
+        newStart: new Date(input.scheduledStart),
+        newEnd: new Date(input.scheduledEnd),
+        newRoom: input.room ?? null,
+        newStatus: 'scheduled',
       });
 
       // Tự lập lịch nhắc — trong cùng transaction, nếu tạo lịch hẹn rollback
@@ -270,7 +280,7 @@ export async function updateAppointment(
   return db.transaction().execute(async (trx) => {
     const current = await trx
       .selectFrom('appointments')
-      .select(['id', 'patient_id', 'status'])
+      .select(['id', 'patient_id', 'status', 'scheduled_start', 'scheduled_end', 'room'])
       .where('id', '=', id)
       .forUpdate()
       .executeTakeFirst();
@@ -297,6 +307,27 @@ export async function updateAppointment(
       }
 
       await trx.updateTable('appointments').set(patch).where('id', '=', id).execute().catch(rethrowOverlap);
+
+      // Ghi dòng thời gian khi đổi giờ/phòng (không PHI). Lý do khám vẫn mã hoá, không ghi vào đây.
+      const startChanged =
+        input.scheduledStart !== undefined &&
+        new Date(input.scheduledStart).getTime() !== current.scheduled_start.getTime();
+      const endChanged =
+        input.scheduledEnd !== undefined &&
+        new Date(input.scheduledEnd).getTime() !== current.scheduled_end.getTime();
+      const roomChanged = input.room !== undefined && (input.room ?? null) !== current.room;
+      if (startChanged || endChanged || roomChanged) {
+        await recordEvent(trx, {
+          appointmentId: id,
+          eventType: 'rescheduled',
+          actorId: actor.id,
+          ...(startChanged
+            ? { oldStart: current.scheduled_start, newStart: new Date(input.scheduledStart!) }
+            : {}),
+          ...(endChanged ? { oldEnd: current.scheduled_end, newEnd: new Date(input.scheduledEnd!) } : {}),
+          ...(roomChanged ? { oldRoom: current.room, newRoom: input.room ?? null } : {}),
+        });
+      }
 
       await writeAuditLog(trx, {
         requestId: meta.requestId,
@@ -380,6 +411,14 @@ export async function transition(
       ipAddress: meta.ipAddress,
     });
 
+    await recordEvent(trx, {
+      appointmentId: id,
+      eventType: 'status_changed',
+      actorId: actor.id,
+      oldStatus: current.status,
+      newStatus: next,
+    });
+
     const row = await selectFull(id, trx);
     const dek = await loadDek(trx, row!.dek_id);
     try {
@@ -435,6 +474,14 @@ export async function cancelAppointment(
         ipAddress: meta.ipAddress,
       });
 
+      await recordEvent(trx, {
+        appointmentId: id,
+        eventType: 'cancelled',
+        actorId: actor.id,
+        oldStatus: current.status,
+        newStatus: 'cancelled',
+      });
+
       const row = await selectFull(id, trx);
       return toDto(row!, dek, row!);
     } finally {
@@ -443,9 +490,87 @@ export async function cancelAppointment(
   });
 }
 
+export interface AppointmentEventDto {
+  id: string;
+  eventType: AppointmentEventType;
+  oldStart: Date | null;
+  newStart: Date | null;
+  oldEnd: Date | null;
+  newEnd: Date | null;
+  oldRoom: string | null;
+  newRoom: string | null;
+  oldStatus: AppointmentStatus | null;
+  newStatus: AppointmentStatus | null;
+  actorName: string;
+  createdAt: Date;
+}
+
+/**
+ * Dòng thời gian thay đổi của một lịch hẹn — chỉ các trường KHÔNG PHI (giờ/phòng/
+ * trạng thái), nên không ghi phi-access, tái dùng quyền `appointment:read`.
+ */
+export async function listAppointmentEvents(appointmentId: string): Promise<AppointmentEventDto[]> {
+  const rows = await db
+    .selectFrom('appointment_events')
+    .leftJoin('users', 'users.id', 'appointment_events.actor_id')
+    .selectAll('appointment_events')
+    .select('users.full_name as actor_name')
+    .where('appointment_events.appointment_id', '=', appointmentId)
+    .orderBy('appointment_events.created_at', 'asc')
+    .execute();
+
+  return rows.map((r) => ({
+    id: r.id,
+    eventType: r.event_type,
+    oldStart: r.old_start,
+    newStart: r.new_start,
+    oldEnd: r.old_end,
+    newEnd: r.new_end,
+    oldRoom: r.old_room,
+    newRoom: r.new_room,
+    oldStatus: r.old_status as AppointmentStatus | null,
+    newStatus: r.new_status as AppointmentStatus | null,
+    actorName: r.actor_name ?? '',
+    createdAt: r.created_at,
+  }));
+}
+
 // ── nội bộ ────────────────────────────────────────────────────────────
 
 type Db = typeof db | Transaction<Database>;
+
+interface EventInput {
+  appointmentId: string;
+  eventType: AppointmentEventType;
+  actorId: string;
+  oldStart?: Date;
+  newStart?: Date;
+  oldEnd?: Date;
+  newEnd?: Date;
+  oldRoom?: string | null;
+  newRoom?: string | null;
+  oldStatus?: AppointmentStatus;
+  newStatus?: AppointmentStatus;
+}
+
+async function recordEvent(trx: Transaction<Database>, e: EventInput): Promise<void> {
+  await trx
+    .insertInto('appointment_events')
+    .values({
+      appointment_id: e.appointmentId,
+      event_type: e.eventType,
+      old_start: e.oldStart ?? null,
+      new_start: e.newStart ?? null,
+      old_end: e.oldEnd ?? null,
+      new_end: e.newEnd ?? null,
+      old_room: e.oldRoom ?? null,
+      new_room: e.newRoom ?? null,
+      old_status: e.oldStatus ?? null,
+      new_status: e.newStatus ?? null,
+      actor_id: e.actorId,
+    })
+    .execute();
+}
 
 function selectFull(id: string, trx: Db = db) {
   return trx
