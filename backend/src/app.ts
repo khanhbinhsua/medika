@@ -39,6 +39,7 @@ import { walletRouter } from './modules/wallet/wallet.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { commissionRouter } from './modules/commission/commission.routes.js';
 import { telesaleRouter } from './modules/telesale/telesale.routes.js';
+import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
 import { dklinkWebhookRouter } from './modules/dklink/dklink.routes.js';
 
 export function createApp() {
@@ -139,6 +140,9 @@ export function createApp() {
   app.use('/api/inventory', inventoryRouter);
   app.use('/api/commission', commissionRouter);
   app.use('/api/telesale', telesaleRouter);
+  // Webhook Zalo OA (public, secret) đặt trước router staff /api/zalo.
+  app.use('/api/zalo/webhook', zaloWebhookRouter);
+  app.use('/api/zalo', zaloRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

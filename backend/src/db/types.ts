@@ -960,6 +960,27 @@ export interface TelesaleCallsTable {
   called_at: Timestamp;
 }
 
+export interface ZaloConversationsTable {
+  id: Generated<string>;
+  oa_user_id: string;
+  display_name: string | null;
+  patient_id: string | null;
+  status: Generated<'open' | 'closed'>;
+  unread: Generated<number>;
+  last_message_at: Timestamp;
+  created_at: Timestamp;
+}
+
+export interface ZaloMessagesTable {
+  id: Generated<string>;
+  conversation_id: string;
+  direction: 'in' | 'out';
+  content: string;
+  provider_message_id: string | null;
+  sent_by: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -1029,4 +1050,6 @@ export interface Database {
   telesale_campaigns: TelesaleCampaignsTable;
   telesale_tasks: TelesaleTasksTable;
   telesale_calls: TelesaleCallsTable;
+  zalo_conversations: ZaloConversationsTable;
+  zalo_messages: ZaloMessagesTable;
 }

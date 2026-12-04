@@ -26,6 +26,7 @@ import { VouchersPage } from './pages/VouchersPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { TelesalePage } from './pages/TelesalePage';
+import { ZaloInboxPage } from './pages/ZaloInboxPage';
 import { PublicBookingPage } from './pages/PublicBookingPage';
 import { BookingInboxPage } from './pages/BookingInboxPage';
 import { UsersPage } from './pages/UsersPage';
@@ -186,6 +187,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['telesale:read']} />}>
               <Route path="/telesale" element={<TelesalePage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['zalo:read']} />}>
+              <Route path="/zalo" element={<ZaloInboxPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['audit:read']} />}>

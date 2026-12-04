@@ -129,6 +129,14 @@ const envSchema = z.object({
   ZALO_ZNS_ENDPOINT: z.string().url().default('https://business.openapi.zalo.me/message/template'),
   ZALO_ACCESS_TOKEN: z.string().optional(),
 
+  // ── Zalo OA (Official Account) — hộp thư chat 2 chiều ─────────────────
+  // 'mock' (dev, chỉ log) | 'oa' (gọi API Zalo OA thật). Tin ra gửi qua send API,
+  // tin vào nhận qua webhook (bảo vệ bằng ZALO_OA_WEBHOOK_SECRET).
+  ZALO_OA_PROVIDER: z.enum(['mock', 'oa']).default('mock'),
+  ZALO_OA_SEND_ENDPOINT: z.string().url().default('https://openapi.zalo.me/v3.0/oa/message/cs'),
+  ZALO_OA_ACCESS_TOKEN: z.string().optional(),
+  ZALO_OA_WEBHOOK_SECRET: z.string().optional(),
+
   // Thứ tự fallback đa kênh: thử lần lượt tới khi có kênh gửi được.
   // Zalo (miễn phí/rẻ, tương tác cao) → SMS (chắc chắn tới) → Email (dự phòng).
   NOTIFY_CHANNEL_ORDER: z.string().default('zalo,sms,email'),
@@ -200,6 +208,9 @@ if (env.STORAGE_PROVIDER === 's3' && !env.STORAGE_S3_BUCKET) {
 
 if (env.ZALO_PROVIDER === 'zns' && !env.ZALO_ACCESS_TOKEN) {
   throw new Error('ZALO_PROVIDER=zns yêu cầu ZALO_ACCESS_TOKEN');
+}
+if (env.ZALO_OA_PROVIDER === 'oa' && !env.ZALO_OA_ACCESS_TOKEN) {
+  throw new Error('ZALO_OA_PROVIDER=oa yêu cầu ZALO_OA_ACCESS_TOKEN');
 }
 if (env.SMS_PROVIDER === 'esms' && (!env.ESMS_API_KEY || !env.ESMS_SECRET_KEY)) {
   throw new Error('SMS_PROVIDER=esms yêu cầu ESMS_API_KEY và ESMS_SECRET_KEY');
