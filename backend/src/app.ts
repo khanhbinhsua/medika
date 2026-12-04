@@ -38,6 +38,7 @@ import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
 import { walletRouter } from './modules/wallet/wallet.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { commissionRouter } from './modules/commission/commission.routes.js';
+import { telesaleRouter } from './modules/telesale/telesale.routes.js';
 import { dklinkWebhookRouter } from './modules/dklink/dklink.routes.js';
 
 export function createApp() {
@@ -137,6 +138,7 @@ export function createApp() {
   app.use('/api/wallet', walletRouter);
   app.use('/api/inventory', inventoryRouter);
   app.use('/api/commission', commissionRouter);
+  app.use('/api/telesale', telesaleRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -10,7 +10,7 @@ import { GlobalSearch } from './GlobalSearch';
 
 type IconName =
   | 'dashboard' | 'patients' | 'calendar' | 'booking' | 'wallet' | 'clipboard'
-  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit' | 'box' | 'coin';
+  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit' | 'box' | 'coin' | 'phone';
 
 interface NavItem {
   to: string;
@@ -44,6 +44,7 @@ const GROUPS: NavGroup[] = [
       { to: '/phac-do', label: 'Phác đồ', icon: 'clipboard', permission: 'treatment:read' },
       { to: '/khao-sat', label: 'Khảo sát', icon: 'survey', permission: 'survey:read' },
       { to: '/marketing', label: 'Marketing', icon: 'megaphone', permission: 'marketing:read' },
+      { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
     ],
   },
@@ -261,6 +262,7 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
     audit: (<><path d="M8 2l5 2v3.6c0 3-2.2 5.1-5 5.9-2.8-.8-5-2.9-5-5.9V4z" /><path d="M6 8l1.4 1.4L10.4 6.4" /></>),
     box: (<><path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z" /><path d="M2.5 5 8 7.8 13.5 5M8 7.8v6" /></>),
     coin: (<><ellipse cx="8" cy="4.5" rx="5" ry="2.3" /><path d="M3 4.5v7c0 1.3 2.24 2.3 5 2.3s5-1 5-2.3v-7M3 8c0 1.3 2.24 2.3 5 2.3s5-1 5-2.3" /></>),
+    phone: (<path d="M5.2 2.6 6.5 5 5 6.4a8 8 0 0 0 3.6 3.6L10 8.5l2.4 1.3c.4.2.6.6.5 1l-.3 1.4a1.2 1.2 0 0 1-1.3.9C6.3 12.7 3.3 9.7 2.5 4.9a1.2 1.2 0 0 1 .9-1.3l1.4-.3c.4-.1.8.1 1 .5z" />),
   };
   return (
     <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

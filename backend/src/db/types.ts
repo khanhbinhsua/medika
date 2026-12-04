@@ -920,6 +920,46 @@ export interface PatientReferralsTable {
   created_at: Timestamp;
 }
 
+export type TelesaleCampaignStatus = 'active' | 'closed';
+export type TelesaleTaskStatus = 'pending' | 'in_progress' | 'done';
+export type TelesaleCallOutcome = 'answered' | 'no_answer' | 'busy' | 'refused' | 'callback' | 'converted' | 'wrong_number';
+
+export interface TelesaleCampaignsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  description: string | null;
+  status: Generated<TelesaleCampaignStatus>;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface TelesaleTasksTable {
+  id: Generated<string>;
+  campaign_id: string | null;
+  patient_id: string;
+  assigned_to: string | null;
+  status: Generated<TelesaleTaskStatus>;
+  outcome: string | null;
+  converted: Generated<boolean>;
+  callback_at: Timestamp | null;
+  note: string | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface TelesaleCallsTable {
+  id: Generated<string>;
+  task_id: string;
+  outcome: TelesaleCallOutcome;
+  note: string | null;
+  callback_at: Timestamp | null;
+  called_by: string;
+  called_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -986,4 +1026,7 @@ export interface Database {
   commission_settings: CommissionSettingsTable;
   referrers: ReferrersTable;
   patient_referrals: PatientReferralsTable;
+  telesale_campaigns: TelesaleCampaignsTable;
+  telesale_tasks: TelesaleTasksTable;
+  telesale_calls: TelesaleCallsTable;
 }
