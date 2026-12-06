@@ -1158,6 +1158,37 @@ export interface AccountingPeriodsTable {
   closed_at: Timestamp;
 }
 
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'converted';
+
+export interface QuotesTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  patient_id: string;
+  branch_id: string | null;
+  status: Generated<QuoteStatus>;
+  valid_until: Date | null;
+  note: string | null;
+  total_vnd: Numeric;
+  converted_order_id: string | null;
+  staff_id: string | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface QuoteLinesTable {
+  id: Generated<string>;
+  quote_id: string;
+  kind: string;
+  ref_id: string | null;
+  name: string;
+  qty: Generated<number>;
+  unit_price_vnd: Numeric;
+  discount_vnd: Numeric;
+  amount_vnd: Numeric;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -1243,4 +1274,6 @@ export interface Database {
   supplier_invoices: SupplierInvoicesTable;
   cash_entries: CashEntriesTable;
   accounting_periods: AccountingPeriodsTable;
+  quotes: QuotesTable;
+  quote_lines: QuoteLinesTable;
 }

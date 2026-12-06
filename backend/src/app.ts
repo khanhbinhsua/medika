@@ -30,6 +30,7 @@ import { icd10Router } from './modules/icd10/icd10.routes.js';
 import { branchRouter } from './modules/branch/branch.routes.js';
 import { bookingPublicRouter, bookingRouter } from './modules/booking/booking.routes.js';
 import { billingRouter } from './modules/billing/billing.routes.js';
+import { quoteRouter } from './modules/quote/quote.routes.js';
 import { encounterRouter } from './modules/encounters/encounters.routes.js';
 import { photoRouter } from './modules/photo/photo.routes.js';
 import { complaintsRouter } from './modules/complaints/complaints.routes.js';
@@ -135,6 +136,7 @@ export function createApp() {
   app.use('/api/branches', branchRouter);
   app.use('/api/bookings', bookingRouter);
   app.use('/api/billing', billingRouter);
+  app.use('/api/quotes', quoteRouter);
   app.use('/api/encounters', encounterRouter);
   app.use('/api/photos', photoRouter);
   app.use('/api/complaints', complaintsRouter);

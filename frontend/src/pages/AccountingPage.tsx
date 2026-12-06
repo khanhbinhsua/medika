@@ -32,7 +32,7 @@ function thisMonth(): string {
 }
 function monthRange(month: string): { from: string; to: string } {
   const [y, m] = month.split('-').map(Number);
-  const last = new Date(y, m, 0).getDate();
+  const last = new Date(y ?? 0, m ?? 1, 0).getDate();
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
 function fmtDate(iso: string): string {

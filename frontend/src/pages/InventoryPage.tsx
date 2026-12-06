@@ -143,7 +143,7 @@ function ItemDialog({ id, canManage, onClose }: { id: string; canManage: boolean
     onSuccess: () => done('Đã điều chỉnh tồn'), onError: (e) => toast.error(getErrorMessage(e)),
   });
   const transfer = useMutation({
-    mutationFn: () => transferStock(id, { fromWarehouseId: f.fromWh || defaultWhId, toWarehouseId: f.toWh, qty: Number(f.qty), note: f.note?.trim() || undefined }),
+    mutationFn: () => transferStock(id, { fromWarehouseId: f.fromWh || defaultWhId || '', toWarehouseId: f.toWh || '', qty: Number(f.qty), note: f.note?.trim() || undefined }),
     onSuccess: () => done('Đã chuyển kho'), onError: (e) => toast.error(getErrorMessage(e)),
   });
   const save = useMutation({

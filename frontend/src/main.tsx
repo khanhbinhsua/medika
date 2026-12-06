@@ -26,6 +26,7 @@ import { BranchesPage } from './pages/BranchesPage';
 import { ChainSecurityPage } from './pages/ChainSecurityPage';
 import { BillingPage } from './pages/BillingPage';
 import { VouchersPage } from './pages/VouchersPage';
+import { QuotesPage } from './pages/QuotesPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -178,6 +179,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['billing:read']} />}>
               <Route path="/thu-ngan" element={<BillingPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['quote:read']} />}>
+              <Route path="/bao-gia" element={<QuotesPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['voucher:read']} />}>
