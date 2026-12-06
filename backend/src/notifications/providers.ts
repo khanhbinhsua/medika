@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { env, type NotifyChannel } from '../config/env.js';
 import { logger } from '../config/logger.js';
+import { loadActiveSmsConfig, sendViaEsms } from '../modules/sms/sms.service.js';
 
 // ── Mô hình kênh thống nhất ────────────────────────────────────────────
 //
@@ -118,43 +119,26 @@ class ZnsProvider implements ChannelProvider {
 
 // ── SMS ─────────────────────────────────────────────────────────────────
 
-/** Dev: chỉ ghi log, KHÔNG gửi thật — tránh vô tình nhắn tin ra số thật. */
-class ConsoleSmsProvider implements ChannelProvider {
-  readonly channel = 'sms' as const;
-  async send(payload: ChannelPayload): Promise<ChannelResult> {
-    logger.info(
-      { to: maskPhone(payload.to), length: payload.body.length },
-      '[SMS dev] đã "gửi" (chỉ log, không gửi thật)',
-    );
-    return { ok: true, providerMessageId: `console-sms-${Date.now()}` };
-  }
-}
-
 /**
- * SMS Brandname qua eSMS.vn — nhà cung cấp phổ biến tại VN, gửi tin gắn tên
- * thương hiệu (brandname) đã đăng ký. SmsType=2 = brandname CSKH.
- * Đáp: { CodeResult: "100", SMSID, ... } — "100" là thành công.
+ * SMS Brandname qua eSMS.vn. Ưu tiên cấu hình RUNTIME (bảng sms_settings, admin bật trong app);
+ * nếu chưa có thì dùng biến môi trường (ESMS_*); nếu vẫn chưa có thì chỉ log (dev). SmsType=2 =
+ * brandname CSKH; đáp CodeResult="100" là thành công.
  */
-class EsmsProvider implements ChannelProvider {
+class SmsBrandnameProvider implements ChannelProvider {
   readonly channel = 'sms' as const;
   send(payload: ChannelPayload): Promise<ChannelResult> {
     return guard(async () => {
-      const res = await fetch(env.ESMS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ApiKey: env.ESMS_API_KEY,
-          SecretKey: env.ESMS_SECRET_KEY,
-          Brandname: env.ESMS_BRANDNAME,
-          Phone: payload.to,
-          Content: payload.body,
-          SmsType: '2',
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { CodeResult?: string; SMSID?: string };
-      if (!res.ok) return { ok: false, error: `http_${res.status}` };
-      if (json.CodeResult !== '100') return { ok: false, error: `esms_${json.CodeResult ?? 'unknown'}` };
-      return { ok: true, providerMessageId: json.SMSID };
+      const cfg = await loadActiveSmsConfig();
+      if (cfg) return sendViaEsms(cfg, payload.to, payload.body);
+      if (env.SMS_PROVIDER === 'esms' && env.ESMS_API_KEY && env.ESMS_SECRET_KEY) {
+        return sendViaEsms(
+          { brandname: env.ESMS_BRANDNAME ?? '', apiKey: env.ESMS_API_KEY, secretKey: env.ESMS_SECRET_KEY },
+          payload.to,
+          payload.body,
+        );
+      }
+      logger.info({ to: maskPhone(payload.to), length: payload.body.length }, '[SMS dev] chưa cấu hình cổng — chỉ log');
+      return { ok: true, providerMessageId: `console-sms-${Date.now()}` };
     });
   }
 }
@@ -175,9 +159,8 @@ function build(channel: NotifyChannel): ChannelProvider {
     case 'zalo':
       return env.ZALO_PROVIDER === 'zns' ? new ZnsProvider() : new MockZaloProvider();
     case 'sms':
-      if (env.SMS_PROVIDER === 'esms') return new EsmsProvider();
       if (env.SMS_PROVIDER === 'twilio') return new TwilioSmsProvider();
-      return new ConsoleSmsProvider();
+      return new SmsBrandnameProvider();
     case 'email':
       return new SmtpEmailProvider();
   }

@@ -17,6 +17,7 @@ import { AuditPage } from './pages/AuditPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { TreatmentPlansPage } from './pages/TreatmentPlansPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { SmsGatewayPage } from './pages/SmsGatewayPage';
 import { MarketingPage } from './pages/MarketingPage';
 import { CareAutomationPage } from './pages/CareAutomationPage';
 import { SurveysPage } from './pages/SurveysPage';
@@ -144,6 +145,7 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['notification:manage']} />}>
               <Route path="/thong-bao" element={<NotificationsPage />} />
+              <Route path="/cong-sms" element={<SmsGatewayPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['marketing:read']} />}>

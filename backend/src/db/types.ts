@@ -704,6 +704,18 @@ export interface ServiceBranchPricesTable {
   updated_at: Timestamp;
 }
 
+export interface SmsSettingsTable {
+  id: string;
+  enabled: Generated<boolean>;
+  provider: Generated<'esms'>;
+  brandname: string | null;
+  api_key_enc: Buffer | null;
+  secret_key_enc: Buffer | null;
+  dek_wrapped: Buffer | null;
+  kek_reference: string | null;
+  updated_at: Timestamp;
+}
+
 export interface SecuritySettingsTable {
   id: string;
   ip_restriction_enabled: Generated<boolean>;
@@ -1194,6 +1206,7 @@ export interface Database {
   service_branch_prices: ServiceBranchPricesTable;
   security_settings: SecuritySettingsTable;
   ip_allowlist: IpAllowlistTable;
+  sms_settings: SmsSettingsTable;
   packages: PackagesTable;
   orders: OrdersTable;
   order_lines: OrderLinesTable;
