@@ -17,6 +17,8 @@ interface NavItem {
   label: string;
   icon: IconName;
   permission?: string;
+  /** Hiện khi có BẤT KỲ quyền nào trong danh sách (OR) — dùng cho trang gom nhiều mục. */
+  anyPermission?: string[];
 }
 interface NavGroup {
   label?: string;
@@ -50,12 +52,9 @@ const GROUPS: NavGroup[] = [
       { to: '/cham-soc-tu-dong', label: 'Chăm sóc tự động', icon: 'heart', permission: 'marketing:read' },
       { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
       { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
-      { to: '/cau-hinh-zalo', label: 'Cấu hình Zalo OA', icon: 'chat', permission: 'zalo:manage' },
       { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'chat', permission: 'inbox:read' },
-      { to: '/cau-hinh-hop-thu', label: 'Cấu hình kênh', icon: 'chat', permission: 'inbox:manage' },
       { to: '/chatbot', label: 'Chatbot', icon: 'heart', permission: 'chatbot:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
-      { to: '/cong-sms', label: 'Cổng SMS', icon: 'chat', permission: 'notification:manage' },
     ],
   },
   {
@@ -72,7 +71,7 @@ const GROUPS: NavGroup[] = [
       { to: '/nhan-vien', label: 'Nhân viên', icon: 'users', permission: 'user:read' },
       { to: '/chi-nhanh', label: 'Chi nhánh', icon: 'branch', permission: 'branch:manage' },
       { to: '/chuoi-bao-mat', label: 'Chuỗi & Bảo mật', icon: 'branch', permission: 'branch:manage' },
-      { to: '/tich-hop', label: 'Tích hợp', icon: 'box', permission: 'integration:read' },
+      { to: '/ket-noi', label: 'Kết nối & tích hợp', icon: 'box', anyPermission: ['notification:manage', 'zalo:manage', 'inbox:manage', 'integration:read'] },
       { to: '/nhat-ky', label: 'Nhật ký kiểm toán', icon: 'audit', permission: 'audit:read' },
     ],
   },
@@ -85,7 +84,9 @@ export function AppLayout() {
 
   const groups = GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((it) => !it.permission || can(it.permission)),
+    items: g.items.filter((it) =>
+      (!it.permission || can(it.permission)) && (!it.anyPermission || it.anyPermission.some((p) => can(p))),
+    ),
   })).filter((g) => g.items.length > 0);
 
   async function onLogout() {

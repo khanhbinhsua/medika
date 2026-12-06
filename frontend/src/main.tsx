@@ -34,6 +34,7 @@ import { ChatbotPage } from './pages/ChatbotPage';
 import { ZaloGatewayPage } from './pages/ZaloGatewayPage';
 import { InboxConfigPage } from './pages/InboxConfigPage';
 import { ScanPage } from './pages/ScanPage';
+import { ConnectionsPage } from './pages/ConnectionsPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -184,6 +185,9 @@ function App() {
             <Route element={<ProtectedRoute requiredPermissions={['integration:read']} />}>
               <Route path="/tich-hop" element={<IntegrationsPage />} />
             </Route>
+
+            {/* Khu gom cấu hình kết nối (tự lọc tab theo quyền) */}
+            <Route path="/ket-noi" element={<ConnectionsPage />} />
 
             <Route element={<ProtectedRoute requiredPermissions={['booking:manage']} />}>
               <Route path="/dat-lich-online" element={<BookingInboxPage />} />
