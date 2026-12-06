@@ -11,8 +11,9 @@ import {
   exportReportCsv,
   APPOINTMENT_STATUS_VI,
 } from '../lib/reports';
-import type { StatusCount, TimelinePoint, ProviderProductivity, MarketingSourceRow } from '../lib/reports';
+import type { StatusCount, ProviderProductivity, MarketingSourceRow } from '../lib/reports';
 import { sourceLabel } from '../lib/patients';
+import { Donut, TrendLine } from '../components/charts';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
 import { Button, Alert, Skeleton, cx } from '../components/ui';
@@ -188,11 +189,12 @@ function FinanceSection({ range }: { range: { from: string; to: string } }) {
               ))}
             </div>
             {data && data.revenueByMethod.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-soft">
-                <span className="text-ink-faint">Thực thu theo hình thức:</span>
-                {data.revenueByMethod.map((m) => (
-                  <span key={m.method} className="rounded border border-rule px-2 py-0.5">{m.method}: <span className="tabular text-ink">{vnd(m.amountVnd)}</span></span>
-                ))}
+              <div className="mt-4 border-t border-rule pt-4">
+                <div className="field-label mb-2">Cơ cấu thực thu theo hình thức</div>
+                <Donut
+                  data={data.revenueByMethod.map((m) => ({ label: m.method, value: m.amountVnd }))}
+                  format={vnd}
+                />
               </div>
             )}
           </>
@@ -223,7 +225,17 @@ function MarketingSourceSection({ range }: { range: { from: string; to: string }
       ) : isPending ? (
         <div className="p-4"><Skeleton className="h-24 w-full" /></div>
       ) : data && data.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div>
+          {data.some((r) => r.revenueVnd > 0) && (
+            <div className="border-b border-rule p-4">
+              <div className="field-label mb-2">Cơ cấu thực thu theo nguồn</div>
+              <Donut
+                data={data.filter((r) => r.revenueVnd > 0).slice(0, 8).map((r) => ({ label: sourceLabel(r.source), value: r.revenueVnd }))}
+                format={vnd}
+              />
+            </div>
+          )}
+          <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] border-collapse text-sm">
             <thead>
               <tr className="border-b border-rule text-left">
@@ -250,6 +262,7 @@ function MarketingSourceSection({ range }: { range: { from: string; to: string }
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         <p className="py-6 text-center text-sm text-ink-soft">Chưa có dữ liệu nguồn khách trong khoảng này.</p>
@@ -320,43 +333,16 @@ function TimelineSection({ range }: { range: { from: string; to: string } }) {
         ) : isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : data && data.length > 0 ? (
-          <TimelineBars data={data} />
+          <TrendLine
+            data={data.slice(-30).map((d) => ({ label: d.day, primary: d.total, secondary: d.completed }))}
+            primaryLabel="Tổng lịch"
+            secondaryLabel="Hoàn thành"
+          />
         ) : (
           <p className="py-6 text-center text-sm text-ink-soft">Không có lịch hẹn trong khoảng này.</p>
         )}
       </div>
     </section>
-  );
-}
-
-function TimelineBars({ data }: { data: TimelinePoint[] }) {
-  // Chỉ hiển thị tối đa 30 cột gần nhất để không quá chật.
-  const points = data.slice(-30);
-  // Chuẩn hoá theo đúng các cột ĐANG vẽ (không lấy max của cả chuỗi ngoài khung).
-  const max = Math.max(...points.map((d) => d.total), 1);
-  return (
-    <div>
-      <div className="flex h-40 items-end gap-0.5">
-        {points.map((p) => (
-          <div
-            key={p.day}
-            // h-full: cho thẻ cha có chiều cao xác định (= chiều cao hàng) để
-            // height:% của cột resolve được — nếu không, mọi cột sẽ sập về minHeight.
-            className="group relative flex h-full flex-1 flex-col items-center justify-end"
-            title={`${p.day}: ${p.total} lịch`}
-          >
-            <div
-              className="w-full rounded-t-sm bg-accent transition-opacity hover:opacity-70"
-              style={{ height: `${(p.total / max) * 100}%`, minHeight: p.total > 0 ? '3px' : '0' }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="tabular mt-2 flex justify-between text-[10px] text-ink-faint">
-        <span>{points[0]?.day}</span>
-        <span>{points[points.length - 1]?.day}</span>
-      </div>
-    </div>
   );
 }
 
