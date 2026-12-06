@@ -9,6 +9,9 @@ zaloWebhookRouter.post('/', asyncHandler(controller.webhook));
 
 export const zaloRouter: Router = Router();
 zaloRouter.use(authenticate);
+zaloRouter.get('/settings', authorize('zalo:read'), asyncHandler(controller.getSettings));
+zaloRouter.put('/settings', authorize('zalo:manage'), asyncHandler(controller.saveSettings));
+zaloRouter.post('/settings/test', authorize('zalo:manage'), asyncHandler(controller.testSettings));
 zaloRouter.get('/conversations', authorize('zalo:read'), asyncHandler(controller.list));
 zaloRouter.get('/conversations/:id', authorize('zalo:read'), asyncHandler(controller.get));
 zaloRouter.post('/conversations/:id/reply', authorize('zalo:manage'), asyncHandler(controller.reply));

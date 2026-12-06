@@ -1,40 +1,23 @@
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
+import { loadActiveOaConfig, rawSendOa, type OaSendResult } from './zalo.settings.js';
 
-export interface OaSendResult { ok: boolean; providerMessageId?: string; error?: string }
+export type { OaSendResult } from './zalo.settings.js';
 
-export interface OaProvider {
-  send(oaUserId: string, text: string): Promise<OaSendResult>;
-}
+/**
+ * Gửi tin Zalo OA theo thứ tự ưu tiên:
+ *  1) Cấu hình trong app (DB) nếu đã bật — qua trang cấu hình Zalo OA.
+ *  2) Biến môi trường (ZALO_OA_PROVIDER=oa + ZALO_OA_ACCESS_TOKEN).
+ *  3) Mock dev (chỉ log) — khi chưa cấu hình gì.
+ */
+export async function sendOaMessage(oaUserId: string, text: string): Promise<OaSendResult> {
+  const cfg = await loadActiveOaConfig();
+  if (cfg) return rawSendOa(cfg.sendEndpoint, cfg.accessToken, oaUserId, text);
 
-/** Dev: chỉ log, KHÔNG gọi Zalo thật. */
-class MockOaProvider implements OaProvider {
-  async send(oaUserId: string, _text: string): Promise<OaSendResult> {
-    logger.info({ to: oaUserId }, '[Zalo OA dev] đã "gửi" tin (chỉ log, không gọi API thật)');
-    return { ok: true, providerMessageId: `mock-oa-${Date.now()}` };
+  if (env.ZALO_OA_PROVIDER === 'oa' && env.ZALO_OA_ACCESS_TOKEN) {
+    return rawSendOa(env.ZALO_OA_SEND_ENDPOINT, env.ZALO_OA_ACCESS_TOKEN, oaUserId, text);
   }
-}
 
-/** Zalo OA Customer Service message API (text tự do trong cửa sổ hỗ trợ). */
-class ZaloOaProvider implements OaProvider {
-  async send(oaUserId: string, text: string): Promise<OaSendResult> {
-    try {
-      const res = await fetch(env.ZALO_OA_SEND_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', access_token: env.ZALO_OA_ACCESS_TOKEN ?? '' },
-        body: JSON.stringify({ recipient: { user_id: oaUserId }, message: { text } }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { error?: number; message?: string; data?: { message_id?: string } };
-      if (body.error && body.error !== 0) return { ok: false, error: `zalo_oa_error_${body.error}` };
-      return { ok: true, ...(body.data?.message_id ? { providerMessageId: body.data.message_id } : {}) };
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : 'send_failed' };
-    }
-  }
-}
-
-let provider: OaProvider | null = null;
-export function getOaProvider(): OaProvider {
-  if (!provider) provider = env.ZALO_OA_PROVIDER === 'oa' ? new ZaloOaProvider() : new MockOaProvider();
-  return provider;
+  logger.info({ to: oaUserId }, '[Zalo OA dev] đã "gửi" tin (mock — chưa bật cấu hình app, cũng chưa bật env)');
+  return { ok: true, providerMessageId: `mock-oa-${Date.now()}` };
 }

@@ -4,7 +4,7 @@ import type { Database } from '../../db/types.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
 import { NotFoundError, ValidationError } from '../../middleware/errors.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { getOaProvider } from './zalo.provider.js';
+import { sendOaMessage } from './zalo.provider.js';
 
 export interface ConversationDto {
   id: string; oaUserId: string; displayName: string | null; patientId: string | null; patientMrn: string | null;
@@ -64,7 +64,7 @@ export async function receiveInbound(oaUserId: string, displayName: string | nul
 export async function reply(conversationId: string, text: string, actor: Actor, meta: RequestMeta): Promise<ConversationDetailDto> {
   const conv = await db.selectFrom('zalo_conversations').select(['id', 'oa_user_id']).where('id', '=', conversationId).executeTakeFirst();
   if (!conv) throw new NotFoundError('Hội thoại');
-  const result = await getOaProvider().send(conv.oa_user_id, text);
+  const result = await sendOaMessage(conv.oa_user_id, text);
   if (!result.ok) throw new ValidationError(`Gửi Zalo OA thất bại: ${result.error ?? 'không rõ'}`);
   await db.transaction().execute(async (trx) => {
     await trx.insertInto('zalo_messages').values({

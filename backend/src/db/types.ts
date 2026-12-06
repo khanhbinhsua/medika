@@ -720,6 +720,18 @@ export interface SmsSettingsTable {
   updated_at: Timestamp;
 }
 
+export interface ZaloOaSettingsTable {
+  id: string;
+  enabled: Generated<boolean>;
+  send_endpoint: string | null;
+  access_token_enc: Buffer | null;
+  dek_wrapped: Buffer | null;
+  kek_reference: string | null;
+  webhook_secret: string | null;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
 export interface SecuritySettingsTable {
   id: string;
   ip_restriction_enabled: Generated<boolean>;
@@ -1315,6 +1327,7 @@ export interface Database {
   security_settings: SecuritySettingsTable;
   ip_allowlist: IpAllowlistTable;
   sms_settings: SmsSettingsTable;
+  zalo_oa_settings: ZaloOaSettingsTable;
   packages: PackagesTable;
   orders: OrdersTable;
   order_lines: OrderLinesTable;

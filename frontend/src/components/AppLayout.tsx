@@ -49,6 +49,7 @@ const GROUPS: NavGroup[] = [
       { to: '/cham-soc-tu-dong', label: 'Chăm sóc tự động', icon: 'heart', permission: 'marketing:read' },
       { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
       { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
+      { to: '/cau-hinh-zalo', label: 'Cấu hình Zalo OA', icon: 'chat', permission: 'zalo:manage' },
       { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'chat', permission: 'inbox:read' },
       { to: '/chatbot', label: 'Chatbot', icon: 'heart', permission: 'chatbot:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },

@@ -30,3 +30,24 @@ export async function simulateInbound(body: { oaUserId: string; displayName?: st
   const { data } = await apiClient.post<ZaloConversationDetail>('/zalo/simulate-inbound', body);
   return data;
 }
+
+// ── Cấu hình Zalo OA ──
+export interface ZaloOaSettings {
+  enabled: boolean; sendEndpoint: string | null; hasAccessToken: boolean; hasWebhookSecret: boolean; updatedAt: string | null;
+}
+export interface OaSendResult { ok: boolean; providerMessageId?: string; error?: string }
+
+export async function fetchZaloSettings(): Promise<ZaloOaSettings> {
+  const { data } = await apiClient.get<ZaloOaSettings>('/zalo/settings');
+  return data;
+}
+export async function saveZaloSettings(input: {
+  enabled: boolean; sendEndpoint?: string | null; accessToken?: string; webhookSecret?: string | null;
+}): Promise<ZaloOaSettings> {
+  const { data } = await apiClient.put<ZaloOaSettings>('/zalo/settings', input);
+  return data;
+}
+export async function testZaloSend(oaUserId: string, text: string): Promise<OaSendResult> {
+  const { data } = await apiClient.post<OaSendResult>('/zalo/settings/test', { oaUserId, text });
+  return data;
+}

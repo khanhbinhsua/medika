@@ -31,6 +31,7 @@ import { InboxPage } from './pages/InboxPage';
 import { PosPage } from './pages/PosPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
 import { ChatbotPage } from './pages/ChatbotPage';
+import { ZaloGatewayPage } from './pages/ZaloGatewayPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -219,6 +220,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['zalo:read']} />}>
               <Route path="/zalo" element={<ZaloInboxPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['zalo:manage']} />}>
+              <Route path="/cau-hinh-zalo" element={<ZaloGatewayPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['inbox:read']} />}>

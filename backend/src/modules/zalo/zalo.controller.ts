@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import * as service from './zalo.service.js';
-import { env } from '../../config/env.js';
+import * as settings from './zalo.settings.js';
 import { logger } from '../../config/logger.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { replySchema, linkSchema, simulateSchema } from './zalo.schemas.js';
+import { replySchema, linkSchema, simulateSchema, saveOaSettingsSchema, testOaSchema } from './zalo.schemas.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã hội thoại không hợp lệ') });
 function actor(req: Request): Actor { return { id: req.user!.sub, email: req.user!.email }; }
@@ -46,9 +46,25 @@ export async function simulateInbound(req: Request, res: Response) {
   res.status(201).json(await service.getConversation(convId));
 }
 
-/** Webhook công khai nhận tin từ Zalo OA. Bảo vệ bằng ZALO_OA_WEBHOOK_SECRET (nếu đặt). */
+/** Cấu hình Zalo OA (không trả token). */
+export async function getSettings(_req: Request, res: Response) {
+  noStore(res);
+  res.json(await settings.getOaSettings());
+}
+export async function saveSettings(req: Request, res: Response) {
+  const input = saveOaSettingsSchema.parse(req.body);
+  noStore(res);
+  res.json(await settings.saveOaSettings(input, actor(req), meta(req)));
+}
+export async function testSettings(req: Request, res: Response) {
+  const { oaUserId, text } = testOaSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await settings.testSend(oaUserId, text, actor(req), meta(req)));
+}
+
+/** Webhook công khai nhận tin từ Zalo OA. Bảo vệ bằng secret cấu hình trong app (fallback env). */
 export async function webhook(req: Request, res: Response) {
-  const secret = env.ZALO_OA_WEBHOOK_SECRET;
+  const secret = await settings.getActiveWebhookSecret();
   if (secret) {
     const provided = req.header('x-zalo-oa-secret') ?? (typeof req.query.secret === 'string' ? req.query.secret : '');
     if (provided !== secret) { res.status(401).json({ error: 'unauthorized' }); return; }
