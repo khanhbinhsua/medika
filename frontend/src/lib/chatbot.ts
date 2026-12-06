@@ -17,6 +17,13 @@ export async function saveChatbotSettings(body: {
   const { data } = await apiClient.put<ChatbotSettings>('/chatbot/settings', body);
   return data;
 }
+export interface ChatbotPreview { reply: string | null; source: 'faq' | 'ai' | 'fallback' | 'none' }
+export const SOURCE_VI: Record<string, string> = { faq: 'Khớp FAQ', ai: 'AI (Claude)', fallback: 'Câu mặc định', none: 'Không trả lời' };
+export async function testChatbot(text: string): Promise<ChatbotPreview> {
+  const { data } = await apiClient.post<ChatbotPreview>('/chatbot/test', { text });
+  return data;
+}
+
 export async function fetchFaqs(): Promise<Faq[]> {
   const { data } = await apiClient.get<Faq[]>('/chatbot/faqs');
   return data;

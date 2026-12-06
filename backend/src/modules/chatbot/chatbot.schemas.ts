@@ -21,6 +21,11 @@ export const updateFaqSchema = createFaqSchema.partial().refine(
   'Cần ít nhất một trường để cập nhật',
 );
 
+export const testReplySchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+});
+
 export type SaveSettingsInput = z.infer<typeof saveSettingsSchema>;
+export type TestReplyInput = z.infer<typeof testReplySchema>;
 export type CreateFaqInput = z.infer<typeof createFaqSchema>;
 export type UpdateFaqInput = z.infer<typeof updateFaqSchema>;

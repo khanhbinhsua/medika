@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  fetchChatbotSettings, saveChatbotSettings, fetchFaqs, createFaq, updateFaq, deleteFaq, type Faq,
+  fetchChatbotSettings, saveChatbotSettings, fetchFaqs, createFaq, updateFaq, deleteFaq,
+  testChatbot, SOURCE_VI, type Faq, type ChatbotPreview,
 } from '../lib/chatbot';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
@@ -37,6 +38,8 @@ export function ChatbotPage() {
       ) : (
         <SettingsCard settings={settings.data!} canManage={canManage} onSaved={() => void settings.refetch()} />
       )}
+
+      {canManage && <TestBotCard />}
 
       {/* Kịch bản FAQ */}
       <section className="plate overflow-hidden">
@@ -139,6 +142,32 @@ function SettingsCard({ settings, canManage, onSaved }: { settings: import('../l
       {canManage && (
         <div className="flex justify-end">
           <Button className="h-8 px-4 text-xs" loading={save.isPending} onClick={() => save.mutate()}>Lưu cấu hình</Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TestBotCard() {
+  const [text, setText] = useState('');
+  const [result, setResult] = useState<ChatbotPreview | null>(null);
+  const run = useMutation({
+    mutationFn: () => testChatbot(text.trim()),
+    onSuccess: (r) => setResult(r),
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  return (
+    <section className="plate space-y-3 p-4">
+      <div className="field-label">Thử bot</div>
+      <p className="text-xs text-ink-soft">Gõ một câu như khách hỏi để xem bot trả lời thế nào — chạy cả khi chưa bật trả lời tự động.</p>
+      <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run.mutate(); }}>
+        <Field label="Tin khách"><Input value={text} onChange={(e) => setText(e.target.value)} placeholder="VD: cho hỏi giá trị nám" /></Field>
+        <Button type="submit" className="h-10" loading={run.isPending} disabled={!text.trim()}>Thử</Button>
+      </form>
+      {result && (
+        <div className="rounded-md border border-rule bg-surface-sunk p-3 text-sm">
+          <Badge tone={result.source === 'none' ? 'neutral' : result.source === 'ai' ? 'accent' : 'ok'}>{SOURCE_VI[result.source] ?? result.source}</Badge>
+          <p className="mt-2 whitespace-pre-wrap text-ink">{result.reply ?? 'Bot sẽ không tự trả lời tin này — chuyển nhân viên xử lý.'}</p>
         </div>
       )}
     </section>

@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import * as service from './chatbot.service.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { saveSettingsSchema, createFaqSchema, updateFaqSchema } from './chatbot.schemas.js';
+import { saveSettingsSchema, createFaqSchema, updateFaqSchema, testReplySchema } from './chatbot.schemas.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã câu hỏi không hợp lệ') });
 function actor(req: Request): Actor { return { id: req.user!.sub, email: req.user!.email }; }
@@ -17,6 +17,11 @@ export async function saveSettings(req: Request, res: Response) {
   const input = saveSettingsSchema.parse(req.body);
   noStore(res);
   res.json(await service.saveSettings(input, actor(req), meta(req)));
+}
+export async function testReply(req: Request, res: Response) {
+  const { text } = testReplySchema.parse(req.body);
+  noStore(res);
+  res.json(await service.previewReply(text));
 }
 export async function listFaqs(_req: Request, res: Response) {
   noStore(res);

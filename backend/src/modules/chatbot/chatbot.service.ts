@@ -173,22 +173,35 @@ async function aiAnswer(text: string, bot: ActiveBot): Promise<string | null> {
   }
 }
 
+export type ReplySource = 'faq' | 'ai' | 'fallback' | 'none';
+export interface PreviewResult { reply: string | null; source: ReplySource }
+
+async function computeReply(text: string, bot: ActiveBot): Promise<PreviewResult> {
+  if (!text.trim()) return { reply: null, source: 'none' };
+  const t = normalize(text);
+  for (const f of bot.faqs) {
+    if (f.keywords.some((k) => t.includes(k))) return { reply: f.answer, source: 'faq' };
+  }
+  if (bot.aiEnabled) {
+    const ai = await aiAnswer(text, bot);
+    if (ai) return { reply: ai, source: 'ai' };
+  }
+  if (bot.replyUnmatched && bot.fallback?.trim()) return { reply: bot.fallback, source: 'fallback' };
+  return { reply: null, source: 'none' };
+}
+
 /**
  * Tìm câu trả lời tự động cho một tin đến. Khớp từ khoá (đã bỏ dấu) theo thứ tự sort; không khớp
  * thì thử AI (nếu bật) rồi tới câu mặc định (nếu bật). Trả null nghĩa là KHÔNG tự trả lời.
  */
 export async function resolveAutoReply(text: string): Promise<string | null> {
-  if (!text.trim()) return null;
   const bot = await loadActive();
   if (!bot.enabled) return null;
-  const t = normalize(text);
-  for (const f of bot.faqs) {
-    if (f.keywords.some((k) => t.includes(k))) return f.answer;
-  }
-  if (bot.aiEnabled) {
-    const ai = await aiAnswer(text, bot);
-    if (ai) return ai;
-  }
-  if (bot.replyUnmatched && bot.fallback?.trim()) return bot.fallback;
-  return null;
+  return (await computeReply(text, bot)).reply;
+}
+
+/** Thử bot (cho admin kiểm tra) — chạy cả khi chưa bật trả lời tự động; cho biết nguồn câu trả lời. */
+export async function previewReply(text: string): Promise<PreviewResult> {
+  const bot = await loadActive();
+  return computeReply(text, bot);
 }
