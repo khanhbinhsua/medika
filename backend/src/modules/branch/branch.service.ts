@@ -201,3 +201,65 @@ export async function listBranchUsers(branchId: string): Promise<{ id: string; f
     .execute();
   return rows;
 }
+
+// ── #15 Giá dịch vụ theo chi nhánh ──────────────────────────────────────
+
+export interface BranchPriceDto {
+  serviceId: string;
+  name: string;
+  category: string | null;
+  basePriceVnd: number;
+  overrideVnd: number | null;
+  effectiveVnd: number;
+}
+
+export async function listBranchPrices(branchId: string): Promise<BranchPriceDto[]> {
+  const branch = await db.selectFrom('branches').select('id').where('id', '=', branchId).executeTakeFirst();
+  if (!branch) throw new NotFoundError('Chi nhánh');
+  const services = await db
+    .selectFrom('services')
+    .select(['id', 'name', 'category', 'price_vnd'])
+    .where('active', '=', true)
+    .orderBy('name')
+    .execute();
+  const overrides = await db
+    .selectFrom('service_branch_prices')
+    .select(['service_id', 'price_vnd'])
+    .where('branch_id', '=', branchId)
+    .execute();
+  const ov = new Map(overrides.map((o) => [o.service_id, Number(o.price_vnd)]));
+  return services.map((s) => {
+    const base = Number(s.price_vnd);
+    const override = ov.has(s.id) ? ov.get(s.id)! : null;
+    return { serviceId: s.id, name: s.name, category: s.category, basePriceVnd: base, overrideVnd: override, effectiveVnd: override ?? base };
+  });
+}
+
+/** Đặt (priceVnd là số) hoặc xoá (priceVnd null) giá đè của một dịch vụ tại chi nhánh. */
+export async function setBranchPrice(
+  branchId: string,
+  serviceId: string,
+  priceVnd: number | null,
+  actor: Actor,
+  meta: RequestMeta,
+): Promise<BranchPriceDto[]> {
+  await db.transaction().execute(async (trx) => {
+    const svc = await trx.selectFrom('services').select('id').where('id', '=', serviceId).executeTakeFirst();
+    if (!svc) throw new NotFoundError('Dịch vụ');
+    if (priceVnd == null) {
+      await trx.deleteFrom('service_branch_prices').where('service_id', '=', serviceId).where('branch_id', '=', branchId).execute();
+    } else {
+      await trx
+        .insertInto('service_branch_prices')
+        .values({ service_id: serviceId, branch_id: branchId, price_vnd: priceVnd })
+        .onConflict((oc) => oc.columns(['service_id', 'branch_id']).doUpdateSet({ price_vnd: priceVnd, updated_at: new Date() }))
+        .execute();
+    }
+    await writeAuditLog(trx, {
+      requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
+      action: 'BRANCH_PRICE_SET', entityType: 'service_branch_price', entityId: serviceId,
+      reason: priceVnd == null ? 'xoá đè giá' : `${priceVnd}`, ipAddress: meta.ipAddress,
+    });
+  });
+  return listBranchPrices(branchId);
+}

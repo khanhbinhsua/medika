@@ -14,8 +14,9 @@ function actor(req: Request): Actor { return { id: req.user!.sub, email: req.use
 function meta(req: Request): RequestMeta { return { requestId: req.requestId, ipAddress: req.ip }; }
 function noStore(res: Response) { res.setHeader('Cache-Control', 'no-store'); }
 
-export async function catalog(_req: Request, res: Response) {
-  res.json(await service.getCatalog());
+export async function catalog(req: Request, res: Response) {
+  const branchId = typeof req.query.branchId === 'string' ? req.query.branchId : undefined;
+  res.json(await service.getCatalog(branchId));
 }
 export async function createOrder(req: Request, res: Response) {
   const input = createOrderSchema.parse(req.body);

@@ -22,6 +22,7 @@ import { CareAutomationPage } from './pages/CareAutomationPage';
 import { SurveysPage } from './pages/SurveysPage';
 import { SpendingPage } from './pages/SpendingPage';
 import { BranchesPage } from './pages/BranchesPage';
+import { ChainSecurityPage } from './pages/ChainSecurityPage';
 import { BillingPage } from './pages/BillingPage';
 import { VouchersPage } from './pages/VouchersPage';
 import { InventoryPage } from './pages/InventoryPage';
@@ -166,6 +167,7 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['branch:manage']} />}>
               <Route path="/chi-nhanh" element={<BranchesPage />} />
+              <Route path="/chuoi-bao-mat" element={<ChainSecurityPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['booking:manage']} />}>

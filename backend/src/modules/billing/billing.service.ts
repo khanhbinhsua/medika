@@ -33,13 +33,19 @@ export interface OrderDto {
   lines: OrderLineDto[]; payments: PaymentDto[]; adjustments: OrderAdjustmentDto[];
 }
 
-export async function getCatalog(): Promise<CatalogDto> {
+export async function getCatalog(branchId?: string): Promise<CatalogDto> {
   const [services, packages] = await Promise.all([
     db.selectFrom('services').select(['id', 'name', 'category', 'price_vnd']).where('active', '=', true).orderBy('name').execute(),
     db.selectFrom('packages').select(['id', 'name', 'unit', 'qty', 'price_vnd', 'validity_days']).where('active', '=', true).orderBy('name').execute(),
   ]);
+  // Giá dịch vụ theo chi nhánh (#15): đè giá gốc nếu chi nhánh có cấu hình riêng.
+  let overrides = new Map<string, number>();
+  if (branchId) {
+    const ov = await db.selectFrom('service_branch_prices').select(['service_id', 'price_vnd']).where('branch_id', '=', branchId).execute();
+    overrides = new Map(ov.map((o) => [o.service_id, n(o.price_vnd)]));
+  }
   return {
-    services: services.map((s) => ({ id: s.id, name: s.name, category: s.category, priceVnd: n(s.price_vnd) })),
+    services: services.map((s) => ({ id: s.id, name: s.name, category: s.category, priceVnd: overrides.get(s.id) ?? n(s.price_vnd) })),
     packages: packages.map((p) => ({ id: p.id, name: p.name, unit: p.unit, qty: p.qty, priceVnd: n(p.price_vnd), validityDays: p.validity_days })),
   };
 }
@@ -83,6 +89,13 @@ export async function addLine(orderId: string, input: AddLineInput, actor: Actor
       const s = await trx.selectFrom('services').select(['name', 'price_vnd']).where('id', '=', input.serviceId).where('active', '=', true).executeTakeFirst();
       if (!s) throw new NotFoundError('Dịch vụ');
       kind = 'service'; name = s.name; unitPrice = n(s.price_vnd); refId = input.serviceId;
+      // Giá theo chi nhánh của đơn (nếu có đè giá).
+      const o = await trx.selectFrom('orders').select('branch_id').where('id', '=', orderId).executeTakeFirst();
+      if (o?.branch_id) {
+        const bp = await trx.selectFrom('service_branch_prices').select('price_vnd')
+          .where('service_id', '=', input.serviceId).where('branch_id', '=', o.branch_id).executeTakeFirst();
+        if (bp) unitPrice = n(bp.price_vnd);
+      }
     } else if (input.packageId) {
       const p = await trx.selectFrom('packages').select(['name', 'price_vnd']).where('id', '=', input.packageId).where('active', '=', true).executeTakeFirst();
       if (!p) throw new NotFoundError('Gói');

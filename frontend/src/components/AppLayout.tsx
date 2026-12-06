@@ -63,6 +63,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/nhan-vien', label: 'Nhân viên', icon: 'users', permission: 'user:read' },
       { to: '/chi-nhanh', label: 'Chi nhánh', icon: 'branch', permission: 'branch:manage' },
+      { to: '/chuoi-bao-mat', label: 'Chuỗi & Bảo mật', icon: 'branch', permission: 'branch:manage' },
       { to: '/nhat-ky', label: 'Nhật ký kiểm toán', icon: 'audit', permission: 'audit:read' },
     ],
   },

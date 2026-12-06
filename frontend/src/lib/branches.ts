@@ -57,3 +57,23 @@ export async function assignUserToBranch(branchId: string, userId: string): Prom
 export async function unassignUserFromBranch(branchId: string, userId: string): Promise<void> {
   await apiClient.delete(`/branches/${branchId}/users/${userId}`);
 }
+
+// ── #15 Giá dịch vụ theo chi nhánh ──
+export interface BranchPrice {
+  serviceId: string;
+  name: string;
+  category: string | null;
+  basePriceVnd: number;
+  overrideVnd: number | null;
+  effectiveVnd: number;
+}
+
+export async function fetchBranchPrices(branchId: string): Promise<BranchPrice[]> {
+  const { data } = await apiClient.get<BranchPrice[]>(`/branches/${branchId}/prices`);
+  return data;
+}
+
+export async function setBranchPrice(branchId: string, serviceId: string, priceVnd: number | null): Promise<BranchPrice[]> {
+  const { data } = await apiClient.put<BranchPrice[]>(`/branches/${branchId}/prices/${serviceId}`, { priceVnd });
+  return data;
+}

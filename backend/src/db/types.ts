@@ -697,6 +697,27 @@ export interface ServicesTable {
   created_at: Timestamp;
 }
 
+export interface ServiceBranchPricesTable {
+  service_id: string;
+  branch_id: string;
+  price_vnd: Numeric;
+  updated_at: Timestamp;
+}
+
+export interface SecuritySettingsTable {
+  id: string;
+  ip_restriction_enabled: Generated<boolean>;
+  updated_at: Timestamp;
+}
+
+export interface IpAllowlistTable {
+  id: Generated<string>;
+  value: string;
+  label: string | null;
+  created_by: string;
+  created_at: Timestamp;
+}
+
 export interface PackagesTable {
   id: Generated<string>;
   name: string;
@@ -1170,6 +1191,9 @@ export interface Database {
   user_branches: UserBranchesTable;
   booking_requests: BookingRequestsTable;
   services: ServicesTable;
+  service_branch_prices: ServiceBranchPricesTable;
+  security_settings: SecuritySettingsTable;
+  ip_allowlist: IpAllowlistTable;
   packages: PackagesTable;
   orders: OrdersTable;
   order_lines: OrderLinesTable;

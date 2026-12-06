@@ -61,3 +61,22 @@ export async function unassign(req: Request, res: Response) {
   await service.unassignUser(id, userId, actor(req), meta(req));
   res.status(204).end();
 }
+
+const priceParam = z.object({
+  id: z.string().uuid('Mã chi nhánh không hợp lệ'),
+  serviceId: z.string().uuid('Mã dịch vụ không hợp lệ'),
+});
+const priceBody = z.object({ priceVnd: z.number().int().min(0).max(1_000_000_000).nullable() });
+
+export async function prices(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  noStore(res);
+  res.json(await service.listBranchPrices(id));
+}
+
+export async function setPrice(req: Request, res: Response) {
+  const { id, serviceId } = priceParam.parse(req.params);
+  const { priceVnd } = priceBody.parse(req.body);
+  noStore(res);
+  res.json(await service.setBranchPrice(id, serviceId, priceVnd, actor(req), meta(req)));
+}

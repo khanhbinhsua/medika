@@ -42,6 +42,7 @@ import { telesaleRouter } from './modules/telesale/telesale.routes.js';
 import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
 import { careAutomationRouter } from './modules/care-automation/care-automation.routes.js';
 import { accountingRouter } from './modules/accounting/accounting.routes.js';
+import { securityRouter } from './modules/security/security.routes.js';
 import { dklinkWebhookRouter } from './modules/dklink/dklink.routes.js';
 
 export function createApp() {
@@ -147,6 +148,7 @@ export function createApp() {
   app.use('/api/zalo', zaloRouter);
   app.use('/api/care-automation', careAutomationRouter);
   app.use('/api/accounting', accountingRouter);
+  app.use('/api/security', securityRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

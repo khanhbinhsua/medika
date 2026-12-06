@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { writeAuditLog } from '../audit/audit-logger.js';
 import { verifyAccessToken } from '../modules/auth/token.service.js';
+import { assertIpAllowed } from '../modules/security/security.service.js';
 import { UnauthorizedError, ForbiddenError } from './errors.js';
 
 /**
@@ -13,6 +14,9 @@ import { UnauthorizedError, ForbiddenError } from './errors.js';
 export const authenticate: RequestHandler = (req, _res, next) => {
   void (async () => {
     try {
+      // #15 — chặn IP ngoài allowlist (khi bật). Fail-open nếu danh sách rỗng.
+      await assertIpAllowed(req.ip);
+
       const header = req.headers.authorization;
       if (!header?.startsWith('Bearer ')) {
         throw new UnauthorizedError('Thiếu access token');
@@ -54,7 +58,8 @@ export const authenticate: RequestHandler = (req, _res, next) => {
       req.user = payload;
       next();
     } catch (err) {
-      next(err instanceof UnauthorizedError ? err : new UnauthorizedError('Access token không hợp lệ'));
+      if (err instanceof UnauthorizedError || err instanceof ForbiddenError) next(err);
+      else next(new UnauthorizedError('Access token không hợp lệ'));
     }
   })();
 };
