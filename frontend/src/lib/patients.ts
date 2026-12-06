@@ -38,6 +38,15 @@ export async function createPatient(input: Record<string, unknown>) {
   return data;
 }
 
+/** Tra cứu bệnh nhân theo mã hồ sơ (MRN) — dùng cho quét mã. Trả hồ sơ khớp chính xác, nếu không có thì null. */
+export async function findByMrn(mrn: string): Promise<Patient | null> {
+  const q = mrn.trim();
+  if (!q) return null;
+  const res = await fetchPatients({ page: 1, pageSize: 10, q });
+  const exact = res.data.find((p) => p.mrn.toLowerCase() === q.toLowerCase());
+  return exact ?? null;
+}
+
 export async function deletePatient(id: string) {
   await apiClient.delete(`/patients/${id}`);
 }

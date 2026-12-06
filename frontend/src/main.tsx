@@ -33,6 +33,7 @@ import { IntegrationsPage } from './pages/IntegrationsPage';
 import { ChatbotPage } from './pages/ChatbotPage';
 import { ZaloGatewayPage } from './pages/ZaloGatewayPage';
 import { InboxConfigPage } from './pages/InboxConfigPage';
+import { ScanPage } from './pages/ScanPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -132,6 +133,7 @@ function App() {
             <Route element={<ProtectedRoute requiredPermissions={['patient:read']} />}>
               <Route path="/benh-nhan" element={<PatientsPage />} />
               <Route path="/benh-nhan/:patientId" element={<PatientDetailPage />} />
+              <Route path="/quet-ma" element={<ScanPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['patient:purge']} />}>

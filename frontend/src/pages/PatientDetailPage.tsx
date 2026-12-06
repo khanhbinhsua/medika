@@ -10,6 +10,7 @@ import { Alert, Badge, Button, DataPlate, Skeleton } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { PatientKpiTiles } from '../components/PatientKpiTiles';
 import { PatientOverview } from '../components/PatientOverview';
+import { PatientCard } from '../components/PatientCard';
 import { PatientClinicalTabs } from '../components/PatientClinicalTabs';
 import { PatientConsents } from '../components/PatientConsents';
 import { ReferralCard } from '../components/ReferralCard';
@@ -116,6 +117,8 @@ export function PatientDetailPage() {
           <DataPlate label="Mã bảo hiểm" value={data.insuranceId} />
         </div>
       </section>
+
+      <PatientCard mrn={data.mrn} name={fullName(data)} />
 
       <section className="plate">
         <SectionHead>Liên hệ</SectionHead>
