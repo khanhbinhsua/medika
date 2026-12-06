@@ -17,3 +17,16 @@ inventoryRouter.patch('/items/:id', authorize('inventory:manage'), asyncHandler(
 inventoryRouter.post('/items/:id/receive', authorize('inventory:manage'), asyncHandler(controller.receive));
 inventoryRouter.post('/items/:id/issue', authorize('inventory:manage'), asyncHandler(controller.issue));
 inventoryRouter.post('/items/:id/adjust', authorize('inventory:manage'), asyncHandler(controller.adjust));
+inventoryRouter.post('/items/:id/transfer', authorize('inventory:manage'), asyncHandler(controller.transfer));
+
+// Kho
+inventoryRouter.get('/warehouses', authorize('inventory:read'), asyncHandler(controller.warehouses));
+inventoryRouter.post('/warehouses', authorize('inventory:manage'), asyncHandler(controller.createWarehouse));
+
+// Phiếu yêu cầu mua + duyệt
+inventoryRouter.get('/purchase-requests', authorize('inventory:read'), asyncHandler(controller.listRequests));
+inventoryRouter.post('/purchase-requests', authorize('inventory:manage'), asyncHandler(controller.createRequest));
+inventoryRouter.post('/purchase-requests/:id/approve', authorize('inventory:manage'), asyncHandler(controller.approveRequest));
+inventoryRouter.post('/purchase-requests/:id/reject', authorize('inventory:manage'), asyncHandler(controller.rejectRequest));
+inventoryRouter.post('/purchase-requests/:id/receive', authorize('inventory:manage'), asyncHandler(controller.receiveRequest));
+inventoryRouter.post('/purchase-requests/:id/cancel', authorize('inventory:manage'), asyncHandler(controller.cancelRequest));

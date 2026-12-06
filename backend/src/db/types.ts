@@ -889,7 +889,42 @@ export interface WalletTransactionsTable {
   created_at: Timestamp;
 }
 
-export type InventoryMovementKind = 'receipt' | 'issue' | 'adjust';
+export type InventoryMovementKind = 'receipt' | 'issue' | 'adjust' | 'transfer_in' | 'transfer_out';
+
+export interface WarehousesTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  branch_id: string | null;
+  is_default: Generated<boolean>;
+  active: Generated<boolean>;
+  created_at: Timestamp;
+}
+
+export type PurchaseRequestStatus = 'pending' | 'approved' | 'rejected' | 'received' | 'cancelled';
+
+export interface PurchaseRequestsTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  warehouse_id: string;
+  status: Generated<PurchaseRequestStatus>;
+  note: string | null;
+  requested_by: string;
+  approved_by: string | null;
+  approved_at: Timestamp | null;
+  received_at: Timestamp | null;
+  reject_reason: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface PurchaseRequestLinesTable {
+  id: Generated<string>;
+  request_id: string;
+  item_id: string;
+  qty: number;
+  est_unit_cost_vnd: Numeric | null;
+}
 
 export interface InventoryItemsTable {
   id: Generated<string>;
@@ -914,6 +949,8 @@ export interface InventoryMovementsTable {
   reason: string | null;
   supplier: string | null;
   note: string | null;
+  warehouse_id: string;
+  transfer_id: string | null;
   created_by: string;
   created_at: Timestamp;
 }
@@ -1146,6 +1183,9 @@ export interface Database {
   wallet_transactions: WalletTransactionsTable;
   inventory_items: InventoryItemsTable;
   inventory_movements: InventoryMovementsTable;
+  warehouses: WarehousesTable;
+  purchase_requests: PurchaseRequestsTable;
+  purchase_request_lines: PurchaseRequestLinesTable;
   commission_rates: CommissionRatesTable;
   commission_entries: CommissionEntriesTable;
   commission_settings: CommissionSettingsTable;

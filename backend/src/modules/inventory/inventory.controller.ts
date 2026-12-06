@@ -4,10 +4,15 @@ import * as service from './inventory.service.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
 import { db } from '../../db/index.js';
-import { createItemSchema, updateItemSchema, receiveSchema, issueSchema, adjustSchema, reportSchema } from './inventory.schemas.js';
+import {
+  createItemSchema, updateItemSchema, receiveSchema, issueSchema, adjustSchema, reportSchema,
+  transferSchema, warehouseSchema, createRequestSchema, rejectRequestSchema,
+} from './inventory.schemas.js';
+import type { PurchaseRequestStatus } from '../../db/types.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã vật tư không hợp lệ') });
 const listQuery = z.object({ includeInactive: z.coerce.boolean().optional() });
+const reqStatusQuery = z.object({ status: z.enum(['pending', 'approved', 'rejected', 'received', 'cancelled']).optional() });
 function actor(req: Request): Actor { return { id: req.user!.sub, email: req.user!.email }; }
 function meta(req: Request): RequestMeta { return { requestId: req.requestId, ipAddress: req.ip }; }
 function noStore(res: Response) { res.setHeader('Cache-Control', 'no-store'); }
@@ -51,6 +56,58 @@ export async function adjust(req: Request, res: Response) {
   noStore(res);
   res.status(201).json(await service.adjust(id, input, actor(req), meta(req)));
 }
+export async function transfer(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const input = transferSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await service.transfer(id, input, actor(req), meta(req)));
+}
+
+// ── Kho ──
+export async function warehouses(req: Request, res: Response) {
+  const { includeInactive } = listQuery.parse(req.query);
+  noStore(res);
+  res.json(await service.listWarehouses(includeInactive ?? false));
+}
+export async function createWarehouse(req: Request, res: Response) {
+  const input = warehouseSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await service.createWarehouse(input, actor(req), meta(req)));
+}
+
+// ── Phiếu yêu cầu mua ──
+export async function listRequests(req: Request, res: Response) {
+  const { status } = reqStatusQuery.parse(req.query);
+  noStore(res);
+  res.json(await service.listRequests(status as PurchaseRequestStatus | undefined));
+}
+export async function createRequest(req: Request, res: Response) {
+  const input = createRequestSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await service.createRequest(input, actor(req), meta(req)));
+}
+export async function approveRequest(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  noStore(res);
+  res.json(await service.approveRequest(id, actor(req), meta(req)));
+}
+export async function rejectRequest(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  const { reason } = rejectRequestSchema.parse(req.body);
+  noStore(res);
+  res.json(await service.rejectRequest(id, reason, actor(req), meta(req)));
+}
+export async function receiveRequest(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  noStore(res);
+  res.json(await service.receiveRequest(id, actor(req), meta(req)));
+}
+export async function cancelRequest(req: Request, res: Response) {
+  const { id } = idParam.parse(req.params);
+  noStore(res);
+  res.json(await service.cancelRequest(id, actor(req), meta(req)));
+}
+
 export async function report(req: Request, res: Response) {
   const q = reportSchema.parse(req.query);
   noStore(res);
