@@ -15,6 +15,8 @@ export const createPatientSchema = z.object({
   phone: z.string().trim().min(6).max(20).optional(),
   address: z.string().trim().max(500).optional(),
   insuranceId: z.string().trim().max(100).optional(),
+  source: z.string().trim().min(1).max(40).optional(),
+  campaign: z.string().trim().max(100).optional(),
 });
 
 export const updatePatientSchema = createPatientSchema.partial().refine(

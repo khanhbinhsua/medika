@@ -68,6 +68,16 @@ reportRouter.get(
 );
 
 reportRouter.get(
+  '/marketing-source',
+  authorize('report:read'),
+  asyncHandler(async (req, res) => {
+    const { from, to } = resolveRange(req);
+    noStore(res);
+    res.json(await service.marketingBySource(from, to));
+  }),
+);
+
+reportRouter.get(
   '/provider-productivity',
   authorize('report:read'),
   asyncHandler(async (req, res) => {
@@ -113,6 +123,16 @@ reportRouter.get(
     const { from, to } = resolveRange(req);
     const csv = await service.exportFinanceSummaryCsv(from, to);
     await sendCsv(req, res, 'bao-cao-tai-chinh.csv', csv, 'finance_summary');
+  }),
+);
+
+reportRouter.get(
+  '/export/marketing-source.csv',
+  authorize('report:export'),
+  asyncHandler(async (req, res) => {
+    const { from, to } = resolveRange(req);
+    const csv = await service.exportMarketingSourceCsv(from, to);
+    await sendCsv(req, res, 'hieu-qua-marketing-theo-nguon.csv', csv, 'marketing_source');
   }),
 );
 

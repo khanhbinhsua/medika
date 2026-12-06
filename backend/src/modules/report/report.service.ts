@@ -206,6 +206,60 @@ export async function exportFinanceSummaryCsv(from: Date, to: Date): Promise<str
   );
 }
 
+// ── Hiệu quả marketing theo nguồn — số tổng hợp, không PHI ──────────────────
+
+export interface MarketingSourceRow {
+  source: string;        // nguồn tiếp cận (facebook/zalo/google/walk_in/… hoặc 'unknown')
+  newPatients: number;   // khách mới (theo patients.created_at) trong kỳ
+  payingPatients: number;// khách có phát sinh thanh toán trong kỳ
+  revenueVnd: number;    // thực thu (payments) trong kỳ từ khách thuộc nguồn này
+}
+
+/**
+ * Quy doanh thu về NGUỒN tiếp cận của bệnh nhân. "Khách mới" đếm theo ngày tạo hồ sơ
+ * trong kỳ; "thực thu"/"khách có thanh toán" đếm theo payments trong kỳ (bất kể khách
+ * tới từ bao giờ) — hai lăng kính khác nhau, đã ghi rõ ở nhãn cột.
+ */
+export async function marketingBySource(from: Date, to: Date): Promise<MarketingSourceRow[]> {
+  const [created, paid] = await Promise.all([
+    sql<{ source: string; c: string }>`
+      SELECT COALESCE(NULLIF(source, ''), 'unknown') AS source, count(*)::text AS c
+      FROM patients
+      WHERE deleted_at IS NULL AND created_at >= ${from} AND created_at <= ${to}
+      GROUP BY 1
+    `.execute(db),
+    sql<{ source: string; paying: string; rev: string }>`
+      SELECT COALESCE(NULLIF(pt.source, ''), 'unknown') AS source,
+             count(DISTINCT pt.id)::text AS paying,
+             COALESCE(SUM(pay.amount_vnd), 0)::text AS rev
+      FROM payments pay
+      JOIN orders o ON o.id = pay.order_id
+      JOIN patients pt ON pt.id = o.patient_id
+      WHERE pay.paid_at >= ${from} AND pay.paid_at <= ${to}
+      GROUP BY 1
+    `.execute(db),
+  ]);
+  const map = new Map<string, MarketingSourceRow>();
+  for (const r of created.rows) {
+    map.set(r.source, { source: r.source, newPatients: Number(r.c), payingPatients: 0, revenueVnd: 0 });
+  }
+  for (const r of paid.rows) {
+    const cur = map.get(r.source) ?? { source: r.source, newPatients: 0, payingPatients: 0, revenueVnd: 0 };
+    cur.payingPatients = Number(r.paying);
+    cur.revenueVnd = Number(r.rev);
+    map.set(r.source, cur);
+  }
+  return [...map.values()].sort((a, b) => b.revenueVnd - a.revenueVnd || b.newPatients - a.newPatients);
+}
+
+export async function exportMarketingSourceCsv(from: Date, to: Date): Promise<string> {
+  const rows = await marketingBySource(from, to);
+  return toCsv(
+    ['Nguồn', 'Khách mới trong kỳ', 'Khách có thanh toán', 'Thực thu (VND)'],
+    rows.map((r) => [r.source, r.newPatients, r.payingPatients, r.revenueVnd]),
+  );
+}
+
 // ── Xuất CSV (mở được bằng Excel) ─────────────────────────────────────
 
 /**

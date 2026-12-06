@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { createPatient } from '../lib/patients';
+import { createPatient, SOURCE_OPTIONS, SOURCE_LABELS } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { Button, Input, Field, Alert } from './ui';
 
@@ -13,6 +13,8 @@ interface Form {
   phone: string;
   address: string;
   insuranceId: string;
+  source: string;
+  campaign: string;
 }
 
 const EMPTY: Form = {
@@ -24,6 +26,8 @@ const EMPTY: Form = {
   phone: '',
   address: '',
   insuranceId: '',
+  source: '',
+  campaign: '',
 };
 
 export function NewPatientDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
@@ -134,6 +138,21 @@ export function NewPatientDialog({ onClose, onCreated }: { onClose: () => void; 
             </Field>
             <Field label="Địa chỉ">
               <Input value={form.address} onChange={(e) => set('address', e.target.value)} />
+            </Field>
+            <Field label="Nguồn khách (marketing)">
+              <select
+                value={form.source}
+                onChange={(e) => set('source', e.target.value)}
+                className="h-10 w-full rounded border border-rule-strong bg-surface px-3 text-sm text-ink"
+              >
+                <option value="">— Chưa rõ —</option>
+                {SOURCE_OPTIONS.map((s) => (
+                  <option key={s} value={s}>{SOURCE_LABELS[s]}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Chiến dịch">
+              <Input value={form.campaign} onChange={(e) => set('campaign', e.target.value)} placeholder="VD: Tết 2027, FB Ads tháng 1" />
             </Field>
           </div>
 

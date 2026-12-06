@@ -11,6 +11,8 @@ export interface Patient {
   phone: string | null;
   address: string | null;
   insuranceId: string | null;
+  source: string;
+  campaign: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -67,6 +69,22 @@ export const GENDER_LABELS: Record<string, string> = {
   other: 'Khác',
   unknown: 'Không rõ',
 };
+
+/** Nguồn tiếp cận marketing — gợi ý sẵn, nhưng lưu dạng text nên có thể thêm nguồn khác. */
+export const SOURCE_OPTIONS = ['facebook', 'zalo', 'google', 'tiktok', 'website', 'hotline', 'walk_in', 'referral', 'other'] as const;
+export const SOURCE_LABELS: Record<string, string> = {
+  facebook: 'Facebook',
+  zalo: 'Zalo',
+  google: 'Google',
+  tiktok: 'TikTok',
+  website: 'Website',
+  hotline: 'Tổng đài',
+  walk_in: 'Khách vãng lai',
+  referral: 'Người giới thiệu',
+  other: 'Khác',
+  unknown: 'Chưa rõ',
+};
+export const sourceLabel = (s: string): string => SOURCE_LABELS[s] ?? s;
 
 export const STATUS_LABELS: Record<string, string> = {
   active: 'Đang theo dõi',

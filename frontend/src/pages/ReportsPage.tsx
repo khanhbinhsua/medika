@@ -7,10 +7,12 @@ import {
   fetchAppointmentsTimeline,
   fetchProviderProductivity,
   fetchFinanceSummary,
+  fetchMarketingSource,
   exportReportCsv,
   APPOINTMENT_STATUS_VI,
 } from '../lib/reports';
-import type { StatusCount, TimelinePoint, ProviderProductivity } from '../lib/reports';
+import type { StatusCount, TimelinePoint, ProviderProductivity, MarketingSourceRow } from '../lib/reports';
+import { sourceLabel } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
 import { Button, Alert, Skeleton, cx } from '../components/ui';
@@ -72,6 +74,14 @@ export function ReportsPage() {
               >
                 Xuất tài chính (CSV)
               </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  exportReportCsv('marketing-source', range.from, range.to).catch((e) => toast.error(getErrorMessage(e)))
+                }
+              >
+                Xuất marketing (CSV)
+              </Button>
             </div>
           ) : undefined
         }
@@ -94,6 +104,8 @@ export function ReportsPage() {
       </div>
 
       <FinanceSection range={range} />
+
+      <MarketingSourceSection range={range} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusSection range={range} />
@@ -186,6 +198,62 @@ function FinanceSection({ range }: { range: { from: string; to: string } }) {
           </>
         )}
       </div>
+    </section>
+  );
+}
+
+// ── Hiệu quả marketing theo nguồn ─────────────────────────────────────
+
+function MarketingSourceSection({ range }: { range: { from: string; to: string } }) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ['report-marketing-source', range],
+    queryFn: () => fetchMarketingSource(range.from, range.to),
+  });
+  const vnd = (n: number) => n.toLocaleString('vi-VN') + '₫';
+  const maxRev = Math.max(...(data ?? []).map((r) => r.revenueVnd), 1);
+
+  return (
+    <section className="plate overflow-hidden">
+      <h2 className="field-label border-b border-rule bg-surface-sunk px-4 py-2">
+        Hiệu quả marketing theo nguồn
+        <span className="ml-2 font-normal text-ink-faint">· khách mới theo ngày tạo hồ sơ · thực thu theo thanh toán trong kỳ</span>
+      </h2>
+      {isError ? (
+        <div className="p-4"><Alert>{getErrorMessage(error)}</Alert></div>
+      ) : isPending ? (
+        <div className="p-4"><Skeleton className="h-24 w-full" /></div>
+      ) : data && data.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-rule text-left">
+                <th className="field-label px-4 py-2.5">Nguồn</th>
+                <th className="field-label px-4 py-2.5 text-right">Khách mới</th>
+                <th className="field-label px-4 py-2.5 text-right">Khách có thanh toán</th>
+                <th className="field-label px-4 py-2.5 text-right">Thực thu</th>
+                <th className="field-label px-4 py-2.5">Tỉ trọng doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r: MarketingSourceRow) => (
+                <tr key={r.source} className="border-b border-rule last:border-0">
+                  <td className="px-4 py-2.5 font-medium text-ink">{sourceLabel(r.source)}</td>
+                  <td className="tabular px-4 py-2.5 text-right text-ink-soft">{r.newPatients.toLocaleString('vi-VN')}</td>
+                  <td className="tabular px-4 py-2.5 text-right text-ink-soft">{r.payingPatients.toLocaleString('vi-VN')}</td>
+                  <td className="tabular px-4 py-2.5 text-right font-medium text-ink">{vnd(r.revenueVnd)}</td>
+                  <td className="px-4 py-2.5">
+                    <div className="h-2 w-full overflow-hidden rounded-sm bg-surface-sunk">
+                      <div className="h-full rounded-sm bg-accent" style={{ width: `${(r.revenueVnd / maxRev) * 100}%` }} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="py-6 text-center text-sm text-ink-soft">Chưa có dữ liệu nguồn khách trong khoảng này.</p>
+      )}
     </section>
   );
 }

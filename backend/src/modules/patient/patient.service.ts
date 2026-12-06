@@ -39,6 +39,8 @@ export interface PatientDto {
   phone: string | null;
   address: string | null;
   insuranceId: string | null;
+  source: string;
+  campaign: string | null;
   status: string;
   createdAt: Date;
   updatedAt: Date;
@@ -77,6 +79,8 @@ export async function createPatient(
           phone_search_hash: input.phone ? searchHash(input.phone) : null,
           address_enc: encryptOptionalField(input.address, dek),
           insurance_id_enc: encryptOptionalField(input.insuranceId, dek),
+          source: input.source ?? 'unknown',
+          campaign: input.campaign ?? null,
           dek_id: dekId,
           created_by: actor.id,
           dklink_patient_id: opts.dklinkPatientId ?? null,
@@ -252,6 +256,8 @@ export async function updatePatient(
       if (input.insuranceId !== undefined) {
         patch.insurance_id_enc = encryptOptionalField(input.insuranceId, dek);
       }
+      if (input.source !== undefined) patch.source = input.source;
+      if (input.campaign !== undefined) patch.campaign = input.campaign ?? null;
 
       const updated = await trx
         .updateTable('patients')
@@ -501,6 +507,8 @@ interface PatientRow {
   phone_enc: Buffer | null;
   address_enc: Buffer | null;
   insurance_id_enc: Buffer | null;
+  source: string;
+  campaign: string | null;
   status: string;
   created_at: Date;
   updated_at: Date;
@@ -518,6 +526,8 @@ function toDto(row: PatientRow, dek: Buffer): PatientDto {
     phone: decryptOptionalField(row.phone_enc, dek),
     address: decryptOptionalField(row.address_enc, dek),
     insuranceId: decryptOptionalField(row.insurance_id_enc, dek),
+    source: row.source,
+    campaign: row.campaign,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

@@ -116,6 +116,10 @@ export interface PatientsTable {
   dek_id: string;
   status: Generated<PatientStatus>;
   created_by: string;
+  /** Nguồn tiếp cận marketing (facebook/zalo/google/walk_in…) — KHÔNG phải PHI. */
+  source: Generated<string>;
+  /** Nhãn chiến dịch marketing — KHÔNG phải PHI. */
+  campaign: string | null;
   /** External link to the DK-link patient id (integration sync). Unique when set. */
   dklink_patient_id: string | null;
   created_at: Timestamp;
