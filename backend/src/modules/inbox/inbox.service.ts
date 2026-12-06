@@ -4,7 +4,7 @@ import type { Database, InboxChannel } from '../../db/types.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
 import { NotFoundError, ValidationError, ConflictError } from '../../middleware/errors.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { getFbProvider } from './inbox.provider.js';
+import { sendFbMessage } from './inbox.provider.js';
 import { resolveAutoReply } from '../chatbot/chatbot.service.js';
 import type { LogCallInput } from './inbox.schemas.js';
 
@@ -80,7 +80,7 @@ export async function receiveFacebookInbound(psid: string, displayName: string |
   try {
     const answer = await resolveAutoReply(text);
     if (answer) {
-      const r = await getFbProvider().send(psid, answer);
+      const r = await sendFbMessage(psid, answer);
       if (r.ok) {
         await db.insertInto('inbox_messages').values({
           thread_id: id, direction: 'out', kind: 'text', content: answer, provider_message_id: r.providerMessageId ?? null,
@@ -98,7 +98,7 @@ export async function replyFacebook(threadId: string, text: string, actor: Actor
   const t = await db.selectFrom('inbox_threads').select(['id', 'channel', 'external_id']).where('id', '=', threadId).executeTakeFirst();
   if (!t) throw new NotFoundError('Hội thoại');
   if (t.channel !== 'facebook') throw new ConflictError('Chỉ trả lời được hội thoại Facebook');
-  const result = await getFbProvider().send(t.external_id, text);
+  const result = await sendFbMessage(t.external_id, text);
   if (!result.ok) throw new ValidationError(`Gửi Facebook thất bại: ${result.error ?? 'không rõ'}`);
   await db.transaction().execute(async (trx) => {
     await trx.insertInto('inbox_messages').values({

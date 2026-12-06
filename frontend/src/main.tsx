@@ -32,6 +32,7 @@ import { PosPage } from './pages/PosPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
 import { ChatbotPage } from './pages/ChatbotPage';
 import { ZaloGatewayPage } from './pages/ZaloGatewayPage';
+import { InboxConfigPage } from './pages/InboxConfigPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -228,6 +229,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['inbox:read']} />}>
               <Route path="/hop-thu" element={<InboxPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['inbox:manage']} />}>
+              <Route path="/cau-hinh-hop-thu" element={<InboxConfigPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['chatbot:read']} />}>

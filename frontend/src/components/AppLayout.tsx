@@ -51,6 +51,7 @@ const GROUPS: NavGroup[] = [
       { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
       { to: '/cau-hinh-zalo', label: 'Cấu hình Zalo OA', icon: 'chat', permission: 'zalo:manage' },
       { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'chat', permission: 'inbox:read' },
+      { to: '/cau-hinh-hop-thu', label: 'Cấu hình kênh', icon: 'chat', permission: 'inbox:manage' },
       { to: '/chatbot', label: 'Chatbot', icon: 'heart', permission: 'chatbot:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
       { to: '/cong-sms', label: 'Cổng SMS', icon: 'chat', permission: 'notification:manage' },

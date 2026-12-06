@@ -5,12 +5,15 @@ import * as controller from './inbox.controller.js';
 
 // Webhook công khai (Facebook / tổng đài gọi vào) — KHÔNG qua authenticate.
 export const inboxWebhookRouter: Router = Router();
-inboxWebhookRouter.get('/facebook', controller.facebookVerify);
+inboxWebhookRouter.get('/facebook', asyncHandler(controller.facebookVerify));
 inboxWebhookRouter.post('/facebook', asyncHandler(controller.facebookWebhook));
 inboxWebhookRouter.post('/call', asyncHandler(controller.callWebhook));
 
 export const inboxRouter: Router = Router();
 inboxRouter.use(authenticate);
+inboxRouter.get('/settings', authorize('inbox:read'), asyncHandler(controller.getSettings));
+inboxRouter.put('/settings', authorize('inbox:manage'), asyncHandler(controller.saveSettings));
+inboxRouter.post('/settings/test', authorize('inbox:manage'), asyncHandler(controller.testFb));
 inboxRouter.get('/threads', authorize('inbox:read'), asyncHandler(controller.list));
 inboxRouter.get('/threads/:id', authorize('inbox:read'), asyncHandler(controller.get));
 inboxRouter.post('/threads/:id/reply', authorize('inbox:manage'), asyncHandler(controller.reply));

@@ -31,7 +31,22 @@ export const simulateFbSchema = z.object({
   text: z.string().trim().min(1).max(2000),
 });
 
+export const saveInboxSettingsSchema = z.object({
+  fbEnabled: z.boolean(),
+  fbSendEndpoint: z.string().trim().url('Endpoint phải là URL hợp lệ').max(500).nullable().optional(),
+  fbPageToken: z.string().trim().min(1).max(2000).optional(),
+  fbVerifyToken: z.string().trim().max(200).nullable().optional(),
+  fbWebhookSecret: z.string().trim().max(500).nullable().optional(),
+  callWebhookSecret: z.string().trim().max(500).nullable().optional(),
+});
+export const testFbSchema = z.object({
+  psid: z.string().trim().min(1).max(120),
+  text: z.string().trim().min(1).max(2000),
+});
+
 export type ListThreadsQuery = z.infer<typeof listThreadsSchema>;
+export type SaveInboxSettingsInput = z.infer<typeof saveInboxSettingsSchema>;
+export type TestFbInput = z.infer<typeof testFbSchema>;
 export type ReplyInput = z.infer<typeof replySchema>;
 export type NoteInput = z.infer<typeof noteSchema>;
 export type LinkInput = z.infer<typeof linkSchema>;

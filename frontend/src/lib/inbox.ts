@@ -46,3 +46,31 @@ export async function simulateFbInbound(body: { psid: string; displayName?: stri
   const { data } = await apiClient.post<InboxThreadDetail>('/inbox/simulate-inbound', body);
   return data;
 }
+
+// ── Cấu hình kênh (Facebook + tổng đài) ──
+export interface InboxSettings {
+  fbEnabled: boolean;
+  fbSendEndpoint: string | null;
+  hasFbPageToken: boolean;
+  hasFbVerifyToken: boolean;
+  hasFbWebhookSecret: boolean;
+  hasCallWebhookSecret: boolean;
+  updatedAt: string | null;
+}
+export interface FbSendResult { ok: boolean; providerMessageId?: string; error?: string }
+
+export async function fetchInboxSettings(): Promise<InboxSettings> {
+  const { data } = await apiClient.get<InboxSettings>('/inbox/settings');
+  return data;
+}
+export async function saveInboxSettings(input: {
+  fbEnabled: boolean; fbSendEndpoint?: string | null; fbPageToken?: string;
+  fbVerifyToken?: string | null; fbWebhookSecret?: string | null; callWebhookSecret?: string | null;
+}): Promise<InboxSettings> {
+  const { data } = await apiClient.put<InboxSettings>('/inbox/settings', input);
+  return data;
+}
+export async function testFbSend(psid: string, text: string): Promise<FbSendResult> {
+  const { data } = await apiClient.post<FbSendResult>('/inbox/settings/test', { psid, text });
+  return data;
+}

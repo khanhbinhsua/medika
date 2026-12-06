@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import * as service from './inbox.service.js';
-import { env } from '../../config/env.js';
+import * as settings from './inbox.settings.js';
 import { logger } from '../../config/logger.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { listThreadsSchema, replySchema, noteSchema, linkSchema, logCallSchema, simulateFbSchema } from './inbox.schemas.js';
+import { listThreadsSchema, replySchema, noteSchema, linkSchema, logCallSchema, simulateFbSchema, saveInboxSettingsSchema, testFbSchema } from './inbox.schemas.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã hội thoại không hợp lệ') });
 function actor(req: Request): Actor { return { id: req.user!.sub, email: req.user!.email }; }
@@ -61,23 +61,40 @@ export async function simulateInbound(req: Request, res: Response) {
   res.status(201).json(await service.getThread(id));
 }
 
+// ── Cấu hình Facebook / tổng đài ────────────────────────────────────────
+export async function getSettings(_req: Request, res: Response) {
+  noStore(res);
+  res.json(await settings.getInboxSettings());
+}
+export async function saveSettings(req: Request, res: Response) {
+  const input = saveInboxSettingsSchema.parse(req.body);
+  noStore(res);
+  res.json(await settings.saveInboxSettings(input, actor(req), meta(req)));
+}
+export async function testFb(req: Request, res: Response) {
+  const { psid, text } = testFbSchema.parse(req.body);
+  noStore(res);
+  res.status(201).json(await settings.testSendFb(psid, text, actor(req), meta(req)));
+}
+
 // ── Webhook công khai ──────────────────────────────────────────────────
 
-/** Facebook xác minh webhook (GET): echo hub.challenge nếu verify_token khớp. */
-export function facebookVerify(req: Request, res: Response) {
+/** Facebook xác minh webhook (GET): echo hub.challenge nếu verify_token khớp (cấu hình app → env). */
+export async function facebookVerify(req: Request, res: Response) {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  if (mode === 'subscribe' && token && token === env.FB_VERIFY_TOKEN) {
+  const verify = await settings.getFbVerifyToken();
+  if (mode === 'subscribe' && token && verify && token === verify) {
     res.status(200).send(String(challenge ?? ''));
     return;
   }
   res.status(403).json({ error: 'verify_failed' });
 }
 
-/** Facebook gửi tin vào (POST). Bảo vệ tuỳ chọn bằng FB_WEBHOOK_SECRET. */
+/** Facebook gửi tin vào (POST). Bảo vệ tuỳ chọn bằng secret cấu hình app (fallback env). */
 export async function facebookWebhook(req: Request, res: Response) {
-  const secret = env.FB_WEBHOOK_SECRET;
+  const secret = await settings.getFbWebhookSecret();
   if (secret) {
     const provided = req.header('x-fb-secret') ?? (typeof req.query.secret === 'string' ? req.query.secret : '');
     if (provided !== secret) { res.status(401).json({ error: 'unauthorized' }); return; }
@@ -105,9 +122,9 @@ export async function facebookWebhook(req: Request, res: Response) {
   res.status(200).json({ ok: true });
 }
 
-/** Tổng đài gửi sự kiện cuộc gọi (POST). Bảo vệ tuỳ chọn bằng CALL_WEBHOOK_SECRET. */
+/** Tổng đài gửi sự kiện cuộc gọi (POST). Bảo vệ tuỳ chọn bằng secret cấu hình app (fallback env). */
 export async function callWebhook(req: Request, res: Response) {
-  const secret = env.CALL_WEBHOOK_SECRET;
+  const secret = await settings.getCallWebhookSecret();
   if (secret) {
     const provided = req.header('x-call-secret') ?? (typeof req.query.secret === 'string' ? req.query.secret : '');
     if (provided !== secret) { res.status(401).json({ error: 'unauthorized' }); return; }

@@ -1253,6 +1253,20 @@ export interface IntegrationSyncLogTable {
 
 export type InboxChannel = 'facebook' | 'call';
 
+export interface InboxSettingsTable {
+  id: string;
+  fb_enabled: Generated<boolean>;
+  fb_send_endpoint: string | null;
+  fb_page_token_enc: Buffer | null;
+  fb_dek_wrapped: Buffer | null;
+  fb_kek_reference: string | null;
+  fb_verify_token: string | null;
+  fb_webhook_secret: string | null;
+  call_webhook_secret: string | null;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
 export interface InboxThreadsTable {
   id: Generated<string>;
   channel: InboxChannel;
@@ -1368,6 +1382,7 @@ export interface Database {
   quote_lines: QuoteLinesTable;
   inbox_threads: InboxThreadsTable;
   inbox_messages: InboxMessagesTable;
+  inbox_settings: InboxSettingsTable;
   integration_settings: IntegrationSettingsTable;
   integration_sync_log: IntegrationSyncLogTable;
   chatbot_settings: ChatbotSettingsTable;
