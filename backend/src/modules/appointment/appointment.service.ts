@@ -297,6 +297,12 @@ export async function updateAppointment(
       const patch: Record<string, unknown> = {};
       if (input.scheduledStart) patch.scheduled_start = new Date(input.scheduledStart);
       if (input.scheduledEnd) patch.scheduled_end = new Date(input.scheduledEnd);
+      if (input.doctorId) {
+        // Đổi bác sĩ (kéo-thả sang cột KTV khác trên lịch). Kiểm tra tồn tại + đang hoạt động.
+        const doc = await trx.selectFrom('users').select('id').where('id', '=', input.doctorId).where('status', '=', 'active').executeTakeFirst();
+        if (!doc) throw new NotFoundError('Bác sĩ');
+        patch.doctor_id = input.doctorId;
+      }
       if (input.room !== undefined) patch.room = input.room;
       if (input.reason !== undefined) {
         patch.reason_enc = input.reason === null ? null : encryptOptionalField(input.reason, dek);

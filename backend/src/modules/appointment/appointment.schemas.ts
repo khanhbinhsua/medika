@@ -27,6 +27,7 @@ export const updateAppointmentSchema = z
   .object({
     scheduledStart: isoDateTime.optional(),
     scheduledEnd: isoDateTime.optional(),
+    doctorId: z.string().uuid('Mã bác sĩ không hợp lệ').optional(),
     room: z.string().trim().max(50).nullable().optional(),
     reason: z.string().trim().max(1000).nullable().optional(),
     customerPackageId: z.string().uuid().nullable().optional(),

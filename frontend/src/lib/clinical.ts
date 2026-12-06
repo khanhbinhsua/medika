@@ -88,6 +88,15 @@ export async function cancelAppointment(id: string, reason: string) {
   return data;
 }
 
+/** Đổi lịch bằng kéo-thả/resize trên calendar: đổi giờ (và đổi KTV khi kéo sang cột khác). */
+export async function rescheduleAppointment(
+  id: string,
+  body: { scheduledStart: string; scheduledEnd: string; doctorId?: string },
+) {
+  const { data } = await apiClient.patch<Appointment>(`/appointments/${id}`, body);
+  return data;
+}
+
 // ── Lịch sử thay đổi lịch hẹn (#14) ───────────────────────────────────
 
 export type AppointmentEventType = 'created' | 'rescheduled' | 'status_changed' | 'cancelled';
