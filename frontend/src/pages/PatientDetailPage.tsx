@@ -9,6 +9,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { Alert, Badge, Button, DataPlate, Skeleton } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { PatientKpiTiles } from '../components/PatientKpiTiles';
+import { PatientOverview } from '../components/PatientOverview';
 import { PatientClinicalTabs } from '../components/PatientClinicalTabs';
 import { PatientConsents } from '../components/PatientConsents';
 import { ReferralCard } from '../components/ReferralCard';
@@ -102,6 +103,9 @@ export function PatientDetailPage() {
 
       {/* 4 ô chỉ số: chi tiêu · công nợ · buổi còn lại · lượt đến */}
       <PatientKpiTiles patientId={data.id} />
+
+      {/* Tổng quan trực quan: ảnh trước/sau + dòng thời gian liệu trình (đưa lên đầu hồ sơ) */}
+      <PatientOverview patientId={data.id} />
 
       {/* Tấm định danh: cụm thông tin cần liếc là thấy, đặt ngay đầu trang */}
       <section className="plate">

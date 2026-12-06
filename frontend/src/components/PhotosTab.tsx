@@ -115,7 +115,7 @@ export function PhotosTab({ patientId, encounterId }: { patientId: string; encou
 
 // ── Ảnh (tải blob có auth → object URL, revoke khi unmount) ─────────────
 
-function PhotoImg({ id, className, alt }: { id: string; className?: string; alt?: string }) {
+export function PhotoImg({ id, className, alt }: { id: string; className?: string; alt?: string }) {
   const { data: url, isError } = useQuery({
     queryKey: ['photo-img', id],
     queryFn: () => fetchPhotoObjectUrl(id),
@@ -130,7 +130,7 @@ function PhotoImg({ id, className, alt }: { id: string; className?: string; alt?
   return <img src={url} alt={alt ?? ''} className={className} />;
 }
 
-function Lightbox({ photo, onClose }: { photo: ClinicalPhoto; onClose: () => void }) {
+export function Lightbox({ photo, onClose }: { photo: ClinicalPhoto; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
