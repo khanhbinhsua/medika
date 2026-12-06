@@ -2,13 +2,15 @@ import { db } from '../../db/index.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
+import { generateDek, wrapDek, unwrapDek, encryptBuffer, decryptBuffer, zeroize } from '../../crypto/field-encryption.js';
 import { NotFoundError } from '../../middleware/errors.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import type { SaveSettingsInput, CreateFaqInput, UpdateFaqInput } from './chatbot.schemas.js';
 
 export interface ChatbotSettingsDto {
   enabled: boolean; replyUnmatched: boolean; fallbackMessage: string | null;
-  aiEnabled: boolean; aiSystemPrompt: string | null; aiConfigured: boolean; updatedAt: string | null;
+  aiEnabled: boolean; aiSystemPrompt: string | null; aiModel: string | null;
+  hasAiKey: boolean; aiConfigured: boolean; updatedAt: string | null;
 }
 export interface FaqDto { id: string; label: string; keywords: string; answer: string; active: boolean; sort: number }
 
@@ -18,26 +20,42 @@ function normalize(s: string): string {
 }
 
 export async function getSettings(): Promise<ChatbotSettingsDto> {
-  const aiConfigured = !!env.ANTHROPIC_API_KEY;
   const r = await db.selectFrom('chatbot_settings').selectAll().where('id', '=', 'default').executeTakeFirst();
-  if (!r) return { enabled: false, replyUnmatched: false, fallbackMessage: null, aiEnabled: false, aiSystemPrompt: null, aiConfigured, updatedAt: null };
+  const hasAiKey = r?.ai_api_key_enc != null;
+  const aiConfigured = hasAiKey || !!env.ANTHROPIC_API_KEY;
+  if (!r) return { enabled: false, replyUnmatched: false, fallbackMessage: null, aiEnabled: false, aiSystemPrompt: null, aiModel: null, hasAiKey, aiConfigured, updatedAt: null };
   return {
     enabled: r.enabled, replyUnmatched: r.reply_unmatched, fallbackMessage: r.fallback_message,
-    aiEnabled: r.ai_enabled, aiSystemPrompt: r.ai_system_prompt, aiConfigured,
+    aiEnabled: r.ai_enabled, aiSystemPrompt: r.ai_system_prompt, aiModel: r.ai_model, hasAiKey, aiConfigured,
     updatedAt: new Date(r.updated_at).toISOString(),
   };
 }
 
 export async function saveSettings(input: SaveSettingsInput, actor: Actor, meta: RequestMeta): Promise<ChatbotSettingsDto> {
+  const patch: Record<string, unknown> = {
+    enabled: input.enabled,
+    reply_unmatched: input.replyUnmatched,
+    updated_by: actor.id, updated_at: new Date(),
+  };
+  if (input.fallbackMessage !== undefined) patch.fallback_message = input.fallbackMessage;
+  if (input.aiEnabled !== undefined) patch.ai_enabled = input.aiEnabled;
+  if (input.aiSystemPrompt !== undefined) patch.ai_system_prompt = input.aiSystemPrompt;
+  if (input.aiModel !== undefined) patch.ai_model = input.aiModel?.trim() || null;
+  // Chỉ cập nhật khoá khi người dùng nhập mới (không gửi = giữ khoá cũ).
+  if (input.aiApiKey && input.aiApiKey.trim()) {
+    const dek = generateDek();
+    try {
+      patch.ai_api_key_enc = encryptBuffer(Buffer.from(input.aiApiKey.trim(), 'utf8'), dek);
+      const { wrapped, kekReference } = await wrapDek(dek);
+      patch.ai_dek_wrapped = wrapped;
+      patch.ai_kek_reference = kekReference;
+    } finally {
+      zeroize(dek);
+    }
+  }
+
   await db.transaction().execute(async (trx) => {
-    await trx.updateTable('chatbot_settings').set({
-      enabled: input.enabled,
-      reply_unmatched: input.replyUnmatched,
-      ...(input.fallbackMessage !== undefined ? { fallback_message: input.fallbackMessage } : {}),
-      ...(input.aiEnabled !== undefined ? { ai_enabled: input.aiEnabled } : {}),
-      ...(input.aiSystemPrompt !== undefined ? { ai_system_prompt: input.aiSystemPrompt } : {}),
-      updated_by: actor.id, updated_at: new Date(),
-    }).where('id', '=', 'default').execute();
+    await trx.updateTable('chatbot_settings').set(patch).where('id', '=', 'default').execute();
     await writeAuditLog(trx, {
       requestId: meta.requestId, actorId: actor.id, actorEmail: actor.email,
       action: 'CHATBOT_SETTINGS_SAVE', entityType: 'chatbot_settings',
@@ -104,7 +122,7 @@ export async function deleteFaq(id: string, actor: Actor, meta: RequestMeta): Pr
 // ── Trả lời tự động (dùng bởi hộp thư khi có tin đến) ──
 interface ActiveBot {
   enabled: boolean; replyUnmatched: boolean; fallback: string | null; aiEnabled: boolean;
-  systemPrompt: string | null;
+  systemPrompt: string | null; apiKey: string | null; model: string;
   faqs: { keywords: string[]; answer: string }[];
 }
 let cache: ActiveBot | undefined;
@@ -115,11 +133,24 @@ function invalidate() { cache = undefined; }
 async function loadActive(): Promise<ActiveBot> {
   const now = Date.now();
   if (cache !== undefined && now - cacheAt < CACHE_MS) return cache;
-  const [s, faqs] = await Promise.all([getSettings(), listFaqs()]);
+  const [r, faqs] = await Promise.all([
+    db.selectFrom('chatbot_settings').selectAll().where('id', '=', 'default').executeTakeFirst(),
+    listFaqs(),
+  ]);
   cacheAt = now;
+  let apiKey: string | null = env.ANTHROPIC_API_KEY ?? null;
+  if (r?.ai_api_key_enc && r.ai_dek_wrapped) {
+    const dek = await unwrapDek(r.ai_dek_wrapped);
+    try { apiKey = decryptBuffer(r.ai_api_key_enc, dek).toString('utf8'); } finally { zeroize(dek); }
+  }
   cache = {
-    enabled: s.enabled, replyUnmatched: s.replyUnmatched, fallback: s.fallbackMessage, aiEnabled: s.aiEnabled,
-    systemPrompt: s.aiSystemPrompt,
+    enabled: r?.enabled ?? false,
+    replyUnmatched: r?.reply_unmatched ?? false,
+    fallback: r?.fallback_message ?? null,
+    aiEnabled: r?.ai_enabled ?? false,
+    systemPrompt: r?.ai_system_prompt ?? null,
+    apiKey,
+    model: r?.ai_model?.trim() || env.ANTHROPIC_MODEL,
     faqs: faqs.filter((f) => f.active).map((f) => ({
       keywords: f.keywords.split(',').map((k) => normalize(k)).filter(Boolean),
       answer: f.answer,
@@ -139,7 +170,7 @@ const DEFAULT_AI_SYSTEM =
  * dung tin khách + kiến thức FAQ (không gửi hồ sơ/PHI). Lỗi/refusal → trả null (rơi về câu mặc định).
  */
 async function aiAnswer(text: string, bot: ActiveBot): Promise<string | null> {
-  if (!env.ANTHROPIC_API_KEY) return null;
+  if (!bot.apiKey) return null;
   const knowledge = bot.faqs.map((f) => `- ${f.answer}`).join('\n');
   const system = (bot.systemPrompt?.trim() || DEFAULT_AI_SYSTEM)
     + (knowledge ? `\n\nThông tin tham khảo của cơ sở:\n${knowledge}` : '');
@@ -148,11 +179,11 @@ async function aiAnswer(text: string, bot: ActiveBot): Promise<string | null> {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-api-key': env.ANTHROPIC_API_KEY,
+        'x-api-key': bot.apiKey,
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: env.ANTHROPIC_MODEL,
+        model: bot.model,
         max_tokens: 512,
         output_config: { effort: 'low' },
         system,

@@ -89,13 +89,18 @@ function SettingsCard({ settings, canManage, onSaved }: { settings: import('../l
   const [fallback, setFallback] = useState(settings.fallbackMessage ?? '');
   const [aiEnabled, setAiEnabled] = useState(settings.aiEnabled);
   const [aiPrompt, setAiPrompt] = useState(settings.aiSystemPrompt ?? '');
+  const [aiKey, setAiKey] = useState('');
+  const [aiModel, setAiModel] = useState(settings.aiModel ?? '');
+  const canUseAi = settings.aiConfigured || aiKey.trim().length > 0;
 
   const save = useMutation({
     mutationFn: () => saveChatbotSettings({
       enabled, replyUnmatched, fallbackMessage: fallback.trim() || null,
       aiEnabled, aiSystemPrompt: aiPrompt.trim() || null,
+      ...(aiKey.trim() ? { aiApiKey: aiKey.trim() } : {}),
+      aiModel: aiModel.trim() || null,
     }),
-    onSuccess: () => { toast.success('Đã lưu cấu hình bot'); onSaved(); },
+    onSuccess: () => { toast.success('Đã lưu cấu hình bot'); setAiKey(''); onSaved(); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
@@ -117,26 +122,29 @@ function SettingsCard({ settings, canManage, onSaved }: { settings: import('../l
       {/* AI (Claude) — khi không khớp FAQ, bot dùng AI trả lời */}
       <div className="rounded-md border border-rule bg-surface-sunk p-3">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} disabled={!canManage || !settings.aiConfigured} className="h-4 w-4 accent-[rgb(var(--accent))]" />
+          <input type="checkbox" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} disabled={!canManage || !canUseAi} className="h-4 w-4 accent-[rgb(var(--accent))]" />
           <span className="font-medium">Dùng AI (Claude) khi không khớp FAQ</span>
-          <Badge tone={settings.aiConfigured ? 'ok' : 'warn'}>{settings.aiConfigured ? 'Đã cấu hình khoá' : 'Chưa có khoá API'}</Badge>
+          <Badge tone={settings.aiConfigured ? 'ok' : 'warn'}>{settings.aiConfigured ? 'Đã có khoá' : 'Chưa có khoá'}</Badge>
         </label>
-        {!settings.aiConfigured && (
-          <p className="mt-1 text-xs text-ink-faint">Cần đặt <span className="tabular">ANTHROPIC_API_KEY</span> ở server rồi khởi động lại mới bật được.</p>
-        )}
-        <div className="mt-2">
-          <Field label="Hướng dẫn / tính cách cho AI (tuỳ chọn)">
-            <textarea
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              disabled={!canManage || !aiEnabled}
-              rows={3}
-              className="input-focus w-full rounded-md border border-rule-strong bg-surface px-3 py-2 text-sm text-ink disabled:opacity-60"
-              placeholder="VD: Bạn là lễ tân spa ABC, xưng hô thân thiện, không tư vấn y khoa, hẹn khách để nhân viên gọi lại."
-            />
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <Field label={settings.hasAiKey ? 'Khoá API Claude (đã lưu — nhập để thay)' : 'Khoá API Claude'} hint={settings.aiConfigured && !settings.hasAiKey ? 'Đang dùng khoá từ env' : undefined}>
+            <Input type="password" value={aiKey} onChange={(e) => setAiKey(e.target.value)} disabled={!canManage} placeholder={settings.hasAiKey ? '••••••' : 'sk-ant-...'} autoComplete="off" />
           </Field>
-          <p className="mt-1 text-xs text-ink-faint">AI chỉ nhận nội dung tin của khách + các câu trả lời FAQ làm kiến thức — không gửi hồ sơ bệnh nhân.</p>
+          <Field label="Model" hint="Để trống dùng mặc định (claude-opus-5-5)">
+            <Input value={aiModel} onChange={(e) => setAiModel(e.target.value)} disabled={!canManage} placeholder="claude-opus-5-5 / claude-haiku-5-5" />
+          </Field>
         </div>
+        <Field label="Hướng dẫn / tính cách cho AI (tuỳ chọn)">
+          <textarea
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            disabled={!canManage || !aiEnabled}
+            rows={3}
+            className="input-focus w-full rounded-md border border-rule-strong bg-surface px-3 py-2 text-sm text-ink disabled:opacity-60"
+            placeholder="VD: Bạn là lễ tân spa ABC, xưng hô thân thiện, không tư vấn y khoa, hẹn khách để nhân viên gọi lại."
+          />
+        </Field>
+        <p className="mt-1 text-xs text-ink-faint">Khoá lưu mã hoá, không hiển thị lại. AI chỉ nhận nội dung tin của khách + các câu trả lời FAQ làm kiến thức — không gửi hồ sơ bệnh nhân.</p>
       </div>
 
       {canManage && (

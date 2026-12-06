@@ -6,6 +6,8 @@ export const saveSettingsSchema = z.object({
   fallbackMessage: z.string().trim().max(2000).nullable().optional(),
   aiEnabled: z.boolean().optional(),
   aiSystemPrompt: z.string().trim().max(4000).nullable().optional(),
+  aiApiKey: z.string().trim().min(10).max(500).optional(),
+  aiModel: z.string().trim().max(100).nullable().optional(),
 });
 
 export const createFaqSchema = z.object({

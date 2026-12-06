@@ -1212,6 +1212,10 @@ export interface ChatbotSettingsTable {
   fallback_message: string | null;
   ai_enabled: Generated<boolean>;
   ai_system_prompt: string | null;
+  ai_api_key_enc: Buffer | null;
+  ai_dek_wrapped: Buffer | null;
+  ai_kek_reference: string | null;
+  ai_model: string | null;
   updated_by: string | null;
   updated_at: Timestamp;
 }

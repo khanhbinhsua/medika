@@ -2,7 +2,8 @@ import { apiClient } from './api-client';
 
 export interface ChatbotSettings {
   enabled: boolean; replyUnmatched: boolean; fallbackMessage: string | null;
-  aiEnabled: boolean; aiSystemPrompt: string | null; aiConfigured: boolean; updatedAt: string | null;
+  aiEnabled: boolean; aiSystemPrompt: string | null; aiModel: string | null;
+  hasAiKey: boolean; aiConfigured: boolean; updatedAt: string | null;
 }
 export interface Faq { id: string; label: string; keywords: string; answer: string; active: boolean; sort: number }
 
@@ -12,7 +13,7 @@ export async function fetchChatbotSettings(): Promise<ChatbotSettings> {
 }
 export async function saveChatbotSettings(body: {
   enabled: boolean; replyUnmatched: boolean; fallbackMessage?: string | null;
-  aiEnabled?: boolean; aiSystemPrompt?: string | null;
+  aiEnabled?: boolean; aiSystemPrompt?: string | null; aiApiKey?: string; aiModel?: string | null;
 }): Promise<ChatbotSettings> {
   const { data } = await apiClient.put<ChatbotSettings>('/chatbot/settings', body);
   return data;
