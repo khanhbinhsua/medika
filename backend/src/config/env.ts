@@ -147,6 +147,12 @@ const envSchema = z.object({
   FB_WEBHOOK_SECRET: z.string().optional(),
   CALL_WEBHOOK_SECRET: z.string().optional(),
 
+  // Chatbot AI (Claude API) — khi đặt ANTHROPIC_API_KEY và bật ai_enabled, bot gọi Claude trả lời.
+  // Model mặc định claude-opus-5-5 (đổi được). Khoá chỉ ở env, không lưu DB, không trả về client.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default('claude-opus-5-5'),
+  ANTHROPIC_API_URL: z.string().url().default('https://api.anthropic.com/v1/messages'),
+
   // Thứ tự fallback đa kênh: thử lần lượt tới khi có kênh gửi được.
   // Zalo (miễn phí/rẻ, tương tác cao) → SMS (chắc chắn tới) → Email (dự phòng).
   NOTIFY_CHANNEL_ORDER: z.string().default('zalo,sms,email'),

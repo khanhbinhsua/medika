@@ -1211,6 +1211,7 @@ export interface ChatbotSettingsTable {
   reply_unmatched: Generated<boolean>;
   fallback_message: string | null;
   ai_enabled: Generated<boolean>;
+  ai_system_prompt: string | null;
   updated_by: string | null;
   updated_at: Timestamp;
 }

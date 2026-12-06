@@ -5,6 +5,7 @@ export const saveSettingsSchema = z.object({
   replyUnmatched: z.boolean(),
   fallbackMessage: z.string().trim().max(2000).nullable().optional(),
   aiEnabled: z.boolean().optional(),
+  aiSystemPrompt: z.string().trim().max(4000).nullable().optional(),
 });
 
 export const createFaqSchema = z.object({

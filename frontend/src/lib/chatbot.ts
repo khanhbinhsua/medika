@@ -1,7 +1,8 @@
 import { apiClient } from './api-client';
 
 export interface ChatbotSettings {
-  enabled: boolean; replyUnmatched: boolean; fallbackMessage: string | null; aiEnabled: boolean; updatedAt: string | null;
+  enabled: boolean; replyUnmatched: boolean; fallbackMessage: string | null;
+  aiEnabled: boolean; aiSystemPrompt: string | null; aiConfigured: boolean; updatedAt: string | null;
 }
 export interface Faq { id: string; label: string; keywords: string; answer: string; active: boolean; sort: number }
 
@@ -10,7 +11,8 @@ export async function fetchChatbotSettings(): Promise<ChatbotSettings> {
   return data;
 }
 export async function saveChatbotSettings(body: {
-  enabled: boolean; replyUnmatched: boolean; fallbackMessage?: string | null; aiEnabled?: boolean;
+  enabled: boolean; replyUnmatched: boolean; fallbackMessage?: string | null;
+  aiEnabled?: boolean; aiSystemPrompt?: string | null;
 }): Promise<ChatbotSettings> {
   const { data } = await apiClient.put<ChatbotSettings>('/chatbot/settings', body);
   return data;
