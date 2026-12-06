@@ -1033,6 +1033,57 @@ export interface ZaloMessagesTable {
   created_at: Timestamp;
 }
 
+// ── #9 Kế toán · Công nợ ──────────────────────────────────────────────
+
+export interface SuppliersTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  active: Generated<boolean>;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export type SupplierInvoiceStatus = 'open' | 'partial' | 'paid' | 'cancelled';
+
+export interface SupplierInvoicesTable {
+  id: Generated<string>;
+  code: Generated<string>;
+  supplier_id: string;
+  description: string;
+  amount_vnd: Numeric;
+  paid_vnd: Numeric;
+  status: Generated<SupplierInvoiceStatus>;
+  invoice_date: Timestamp;
+  due_date: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type CashDirection = 'in' | 'out';
+
+export interface CashEntriesTable {
+  id: Generated<string>;
+  direction: CashDirection;
+  amount_vnd: Numeric;
+  category: string;
+  note: string | null;
+  ref_type: string | null;
+  ref_id: string | null;
+  entry_date: Timestamp;
+  created_by: string;
+  created_at: Timestamp;
+}
+
+export interface AccountingPeriodsTable {
+  period: string;
+  closed_by: string;
+  closed_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -1107,4 +1158,8 @@ export interface Database {
   zalo_messages: ZaloMessagesTable;
   care_automation_rules: CareAutomationRulesTable;
   care_automation_sends: CareAutomationSendsTable;
+  suppliers: SuppliersTable;
+  supplier_invoices: SupplierInvoicesTable;
+  cash_entries: CashEntriesTable;
+  accounting_periods: AccountingPeriodsTable;
 }

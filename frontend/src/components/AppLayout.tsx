@@ -55,6 +55,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/bao-cao', label: 'Báo cáo', icon: 'chart', permission: 'report:read' },
       { to: '/hoa-hong', label: 'Hoa hồng', icon: 'coin', permission: 'commission:read' },
+      { to: '/ke-toan', label: 'Kế toán', icon: 'wallet', permission: 'accounting:read' },
     ],
   },
   {

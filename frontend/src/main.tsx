@@ -26,6 +26,7 @@ import { BillingPage } from './pages/BillingPage';
 import { VouchersPage } from './pages/VouchersPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
+import { AccountingPage } from './pages/AccountingPage';
 import { TelesalePage } from './pages/TelesalePage';
 import { ZaloInboxPage } from './pages/ZaloInboxPage';
 import { PublicBookingPage } from './pages/PublicBookingPage';
@@ -185,6 +186,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['commission:read']} />}>
               <Route path="/hoa-hong" element={<CommissionPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['accounting:read']} />}>
+              <Route path="/ke-toan" element={<AccountingPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['telesale:read']} />}>
