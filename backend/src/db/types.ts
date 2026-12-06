@@ -1193,6 +1193,33 @@ export interface QuoteLinesTable {
   created_at: Timestamp;
 }
 
+export type InboxChannel = 'facebook' | 'call';
+
+export interface InboxThreadsTable {
+  id: Generated<string>;
+  channel: InboxChannel;
+  external_id: string;
+  display_name: string | null;
+  patient_id: string | null;
+  status: Generated<string>;
+  unread: Generated<number>;
+  last_message_at: Timestamp;
+  created_at: Timestamp;
+}
+
+export interface InboxMessagesTable {
+  id: Generated<string>;
+  thread_id: string;
+  direction: string;
+  kind: Generated<string>;
+  content: Generated<string>;
+  call_seconds: number | null;
+  recording_url: string | null;
+  provider_message_id: string | null;
+  sent_by: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   roles: RolesTable;
   permissions: PermissionsTable;
@@ -1280,4 +1307,6 @@ export interface Database {
   accounting_periods: AccountingPeriodsTable;
   quotes: QuotesTable;
   quote_lines: QuoteLinesTable;
+  inbox_threads: InboxThreadsTable;
+  inbox_messages: InboxMessagesTable;
 }

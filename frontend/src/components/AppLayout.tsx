@@ -48,6 +48,7 @@ const GROUPS: NavGroup[] = [
       { to: '/cham-soc-tu-dong', label: 'Chăm sóc tự động', icon: 'heart', permission: 'marketing:read' },
       { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
       { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
+      { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'chat', permission: 'inbox:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
       { to: '/cong-sms', label: 'Cổng SMS', icon: 'chat', permission: 'notification:manage' },
     ],

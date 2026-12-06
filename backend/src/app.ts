@@ -41,6 +41,7 @@ import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { commissionRouter } from './modules/commission/commission.routes.js';
 import { telesaleRouter } from './modules/telesale/telesale.routes.js';
 import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
+import { inboxRouter, inboxWebhookRouter } from './modules/inbox/inbox.routes.js';
 import { careAutomationRouter } from './modules/care-automation/care-automation.routes.js';
 import { accountingRouter } from './modules/accounting/accounting.routes.js';
 import { securityRouter } from './modules/security/security.routes.js';
@@ -149,6 +150,9 @@ export function createApp() {
   // Webhook Zalo OA (public, secret) đặt trước router staff /api/zalo.
   app.use('/api/zalo/webhook', zaloWebhookRouter);
   app.use('/api/zalo', zaloRouter);
+  // Webhook Facebook / tổng đài (public) đặt trước router staff /api/inbox.
+  app.use('/api/inbox/webhook', inboxWebhookRouter);
+  app.use('/api/inbox', inboxRouter);
   app.use('/api/care-automation', careAutomationRouter);
   app.use('/api/accounting', accountingRouter);
   app.use('/api/security', securityRouter);

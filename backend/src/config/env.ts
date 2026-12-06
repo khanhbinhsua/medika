@@ -137,6 +137,16 @@ const envSchema = z.object({
   ZALO_OA_ACCESS_TOKEN: z.string().optional(),
   ZALO_OA_WEBHOOK_SECRET: z.string().optional(),
 
+  // Hộp thư đa kênh — Facebook Messenger (tin ra qua Graph API khi FB_PROVIDER=graph,
+  // mock dev mặc định). Tin vào qua webhook /api/inbox/webhook/facebook (GET xác minh
+  // bằng FB_VERIFY_TOKEN, POST nhận tin). Tổng đài log cuộc gọi qua /api/inbox/webhook/call.
+  FB_PROVIDER: z.enum(['mock', 'graph']).default('mock'),
+  FB_GRAPH_SEND_ENDPOINT: z.string().url().default('https://graph.facebook.com/v21.0/me/messages'),
+  FB_PAGE_TOKEN: z.string().optional(),
+  FB_VERIFY_TOKEN: z.string().optional(),
+  FB_WEBHOOK_SECRET: z.string().optional(),
+  CALL_WEBHOOK_SECRET: z.string().optional(),
+
   // Thứ tự fallback đa kênh: thử lần lượt tới khi có kênh gửi được.
   // Zalo (miễn phí/rẻ, tương tác cao) → SMS (chắc chắn tới) → Email (dự phòng).
   NOTIFY_CHANNEL_ORDER: z.string().default('zalo,sms,email'),
@@ -211,6 +221,9 @@ if (env.ZALO_PROVIDER === 'zns' && !env.ZALO_ACCESS_TOKEN) {
 }
 if (env.ZALO_OA_PROVIDER === 'oa' && !env.ZALO_OA_ACCESS_TOKEN) {
   throw new Error('ZALO_OA_PROVIDER=oa yêu cầu ZALO_OA_ACCESS_TOKEN');
+}
+if (env.FB_PROVIDER === 'graph' && !env.FB_PAGE_TOKEN) {
+  throw new Error('FB_PROVIDER=graph yêu cầu FB_PAGE_TOKEN');
 }
 if (env.SMS_PROVIDER === 'esms' && (!env.ESMS_API_KEY || !env.ESMS_SECRET_KEY)) {
   throw new Error('SMS_PROVIDER=esms yêu cầu ESMS_API_KEY và ESMS_SECRET_KEY');
