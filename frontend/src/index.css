@@ -87,6 +87,39 @@
   --ring: 45 189 199;
 }
 
+/* ── Lớp thẩm mỹ "spa" cho các trang KHÁCH xem (đặt lịch, khảo sát, cổng BN) ──
+   Ấm, mềm, thân thiện — tách khỏi giao diện lâm sàng của nhân viên. Chỉ cần bọc cây con
+   trong .theme-spa: mọi component dùng biến màu (nút, plate, input…) tự đổi sang tông hồng
+   phấn, không phải sửa từng chỗ. */
+.theme-spa {
+  --ink: 48 32 40;
+  --ink-soft: 110 90 99;
+  --ink-faint: 158 138 147;
+
+  --paper: 253 248 247;
+  --surface: 255 255 255;
+  --surface-sunk: 250 241 243;
+
+  --rule: 236 224 228;
+  --rule-strong: 220 203 210;
+
+  --accent: 164 78 108;
+  --accent-deep: 126 54 82;
+  --accent-wash: 250 236 241;
+  --ring: 164 78 108;
+
+  --shadow-1: 0 1px 2px rgb(126 54 82 / 0.06), 0 2px 10px rgb(126 54 82 / 0.06);
+  --shadow-2: 0 8px 24px rgb(126 54 82 / 0.12), 0 2px 8px rgb(126 54 82 / 0.07);
+  --shadow-3: 0 16px 40px rgb(126 54 82 / 0.16), 0 28px 56px rgb(126 54 82 / 0.14);
+
+  color: rgb(var(--ink));
+  background:
+    radial-gradient(85% 55% at 12% -5%, rgb(246 214 224 / 0.85), transparent 55%),
+    radial-gradient(75% 55% at 100% 5%, rgb(250 230 212 / 0.75), transparent 52%),
+    linear-gradient(180deg, rgb(253 248 247), rgb(250 241 243));
+}
+.theme-spa .plate { border-radius: 1rem; }
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

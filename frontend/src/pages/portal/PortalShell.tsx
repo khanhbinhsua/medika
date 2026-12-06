@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
  */
 export function PortalShell({ title, caption, children }: { title: string; caption?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-full items-center justify-center p-4 sm:p-8">
+    <div className="theme-spa flex min-h-full items-center justify-center p-4 sm:p-8">
       <div className="plate rise w-full max-w-md overflow-hidden">
         <div className="border-b border-rule bg-surface-sunk p-6">
           <div className="flex items-center gap-2.5">

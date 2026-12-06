@@ -7,7 +7,7 @@ import { SurveyFormRenderer, type AnswerMap } from '../components/SurveyFormRend
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full items-center justify-center bg-surface-sunk p-4">
+    <div className="theme-spa flex min-h-full items-center justify-center p-4">
       <div className="plate w-full max-w-lg p-6 sm:p-8">{children}</div>
     </div>
   );
