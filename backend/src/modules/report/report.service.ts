@@ -147,6 +147,65 @@ export async function providerProductivity(from: Date, to: Date): Promise<Provid
   }));
 }
 
+// ── Báo cáo tài chính (#14) — thực thu, dòng tiền, công nợ. Số tổng hợp, không PHI. ──
+
+export interface FinanceSummary {
+  revenueVnd: number;          // thực thu (payments) trong kỳ
+  cashInVnd: number;           // thu tiền mặt (sổ quỹ) trong kỳ
+  cashOutVnd: number;          // chi tiền mặt (sổ quỹ) trong kỳ
+  cashNetVnd: number;
+  customerReceivableVnd: number;  // công nợ khách còn lại (snapshot, mọi thời điểm)
+  supplierPayableVnd: number;     // công nợ phải trả NCC còn lại (snapshot)
+  revenueByMethod: { method: string; amountVnd: number }[];
+}
+
+export async function financeSummary(from: Date, to: Date): Promise<FinanceSummary> {
+  const [rev, byMethod, cash, recv, pay] = await Promise.all([
+    db.selectFrom('payments').select((eb) => eb.fn.sum<string>('amount_vnd').as('s')).where('paid_at', '>=', from).where('paid_at', '<=', to).executeTakeFirst(),
+    db.selectFrom('payments').select(['method', (eb) => eb.fn.sum<string>('amount_vnd').as('s')]).where('paid_at', '>=', from).where('paid_at', '<=', to).groupBy('method').execute(),
+    db.selectFrom('cash_entries').select([
+      (eb) => eb.fn.sum(sql<number>`CASE WHEN direction = 'in' THEN amount_vnd ELSE 0 END`).as('i'),
+      (eb) => eb.fn.sum(sql<number>`CASE WHEN direction = 'out' THEN amount_vnd ELSE 0 END`).as('o'),
+    ]).where('entry_date', '>=', from).where('entry_date', '<=', to).executeTakeFirst(),
+    sql<{ v: string }>`
+      SELECT COALESCE(SUM(o.total_vnd - COALESCE(p.paid, 0)), 0)::text AS v
+      FROM orders o
+      LEFT JOIN (SELECT order_id, SUM(amount_vnd) AS paid FROM payments GROUP BY order_id) p ON p.order_id = o.id
+      WHERE o.status IN ('unpaid', 'partial')
+    `.execute(db),
+    db.selectFrom('supplier_invoices').select((eb) => eb.fn.sum(sql<number>`amount_vnd - paid_vnd`).as('s')).where('status', 'in', ['open', 'partial']).executeTakeFirst(),
+  ]);
+
+  const cashIn = Number(cash?.i ?? 0);
+  const cashOut = Number(cash?.o ?? 0);
+  const methodVi: Record<string, string> = { cash: 'Tiền mặt', transfer: 'Chuyển khoản', card: 'Thẻ', prepaid: 'Ví trả trước', other: 'Khác' };
+  return {
+    revenueVnd: Number(rev?.s ?? 0),
+    cashInVnd: cashIn,
+    cashOutVnd: cashOut,
+    cashNetVnd: cashIn - cashOut,
+    customerReceivableVnd: Number(recv.rows[0]?.v ?? 0),
+    supplierPayableVnd: Number(pay?.s ?? 0),
+    revenueByMethod: byMethod.map((m) => ({ method: methodVi[m.method] ?? m.method, amountVnd: Number(m.s) })),
+  };
+}
+
+export async function exportFinanceSummaryCsv(from: Date, to: Date): Promise<string> {
+  const f = await financeSummary(from, to);
+  return toCsv(
+    ['Chỉ tiêu', 'Giá trị (VND)'],
+    [
+      ['Thực thu trong kỳ', f.revenueVnd],
+      ['Thu tiền mặt (sổ quỹ)', f.cashInVnd],
+      ['Chi tiền mặt (sổ quỹ)', f.cashOutVnd],
+      ['Chênh lệch quỹ', f.cashNetVnd],
+      ['Công nợ khách còn lại', f.customerReceivableVnd],
+      ['Công nợ phải trả NCC', f.supplierPayableVnd],
+      ...f.revenueByMethod.map((m) => [`Thực thu · ${m.method}`, m.amountVnd] as [string, number]),
+    ],
+  );
+}
+
 // ── Xuất CSV (mở được bằng Excel) ─────────────────────────────────────
 
 /**

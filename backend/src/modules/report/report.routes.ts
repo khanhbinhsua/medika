@@ -58,6 +58,16 @@ reportRouter.get(
 );
 
 reportRouter.get(
+  '/finance-summary',
+  authorize('report:read'),
+  asyncHandler(async (req, res) => {
+    const { from, to } = resolveRange(req);
+    noStore(res);
+    res.json(await service.financeSummary(from, to));
+  }),
+);
+
+reportRouter.get(
   '/provider-productivity',
   authorize('report:read'),
   asyncHandler(async (req, res) => {
@@ -93,6 +103,16 @@ reportRouter.get(
     const { from, to } = resolveRange(req);
     const csv = await service.exportProviderProductivityCsv(from, to);
     await sendCsv(req, res, 'nang-suat-bac-si.csv', csv, 'provider_productivity');
+  }),
+);
+
+reportRouter.get(
+  '/export/finance-summary.csv',
+  authorize('report:export'),
+  asyncHandler(async (req, res) => {
+    const { from, to } = resolveRange(req);
+    const csv = await service.exportFinanceSummaryCsv(from, to);
+    await sendCsv(req, res, 'bao-cao-tai-chinh.csv', csv, 'finance_summary');
   }),
 );
 

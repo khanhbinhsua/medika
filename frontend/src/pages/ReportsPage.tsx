@@ -6,6 +6,7 @@ import {
   fetchAppointmentsByStatus,
   fetchAppointmentsTimeline,
   fetchProviderProductivity,
+  fetchFinanceSummary,
   exportReportCsv,
   APPOINTMENT_STATUS_VI,
 } from '../lib/reports';
@@ -63,6 +64,14 @@ export function ReportsPage() {
               >
                 Xuất năng suất (CSV)
               </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  exportReportCsv('finance-summary', range.from, range.to).catch((e) => toast.error(getErrorMessage(e)))
+                }
+              >
+                Xuất tài chính (CSV)
+              </Button>
             </div>
           ) : undefined
         }
@@ -83,6 +92,8 @@ export function ReportsPage() {
           </Button>
         ))}
       </div>
+
+      <FinanceSection range={range} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusSection range={range} />
@@ -126,6 +137,56 @@ function OverviewSection() {
         </div>
       ))}
     </div>
+  );
+}
+
+// ── Tài chính (#14) ───────────────────────────────────────────────────
+
+function FinanceSection({ range }: { range: { from: string; to: string } }) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ['report-finance', range],
+    queryFn: () => fetchFinanceSummary(range.from, range.to),
+  });
+  const vnd = (n: number) => n.toLocaleString('vi-VN') + '₫';
+
+  const tiles = [
+    { label: 'Thực thu trong kỳ', value: data?.revenueVnd, tone: 'ok' as const },
+    { label: 'Thu quỹ tiền mặt', value: data?.cashInVnd },
+    { label: 'Chi quỹ tiền mặt', value: data?.cashOutVnd, tone: 'danger' as const },
+    { label: 'Công nợ khách', value: data?.customerReceivableVnd, tone: 'danger' as const },
+    { label: 'Phải trả NCC', value: data?.supplierPayableVnd, tone: 'danger' as const },
+  ];
+
+  return (
+    <section className="plate">
+      <h2 className="field-label border-b border-rule bg-surface-sunk px-4 py-2">Tài chính</h2>
+      <div className="p-4">
+        {isError ? (
+          <Alert>{getErrorMessage(error)}</Alert>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {tiles.map((t) => (
+                <div key={t.label} className="rounded-lg border border-rule p-3">
+                  <div className="field-label">{t.label}</div>
+                  <div className={cx('tabular mt-1 text-base font-semibold', t.tone === 'ok' ? 'text-ok' : t.tone === 'danger' ? 'text-danger' : 'text-ink')}>
+                    {isPending || !data ? <Skeleton className="h-6 w-20" /> : vnd(t.value ?? 0)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {data && data.revenueByMethod.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-soft">
+                <span className="text-ink-faint">Thực thu theo hình thức:</span>
+                {data.revenueByMethod.map((m) => (
+                  <span key={m.method} className="rounded border border-rule px-2 py-0.5">{m.method}: <span className="tabular text-ink">{vnd(m.amountVnd)}</span></span>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 

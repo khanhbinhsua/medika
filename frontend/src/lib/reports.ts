@@ -30,6 +30,16 @@ export interface ProviderProductivity {
   prescriptions: number;
 }
 
+export interface FinanceSummary {
+  revenueVnd: number;
+  cashInVnd: number;
+  cashOutVnd: number;
+  cashNetVnd: number;
+  customerReceivableVnd: number;
+  supplierPayableVnd: number;
+  revenueByMethod: { method: string; amountVnd: number }[];
+}
+
 function rangeParams(from?: string, to?: string) {
   const params: Record<string, string> = {};
   if (from) params.from = from;
@@ -57,11 +67,17 @@ export async function fetchProviderProductivity(from?: string, to?: string) {
   return data;
 }
 
-export type CsvKind = 'provider-productivity' | 'appointments-timeline';
+export async function fetchFinanceSummary(from?: string, to?: string) {
+  const { data } = await apiClient.get<FinanceSummary>('/reports/finance-summary', { params: rangeParams(from, to) });
+  return data;
+}
+
+export type CsvKind = 'provider-productivity' | 'appointments-timeline' | 'finance-summary';
 
 const CSV_NAMES: Record<string, string> = {
   'provider-productivity': 'nang-suat-bac-si.csv',
   'appointments-timeline': 'lich-hen-theo-ngay.csv',
+  'finance-summary': 'bao-cao-tai-chinh.csv',
 };
 
 /** Tải file CSV (giữ Authorization header — không mở URL trực tiếp được). */
