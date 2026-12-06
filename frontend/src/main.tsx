@@ -28,6 +28,7 @@ import { BillingPage } from './pages/BillingPage';
 import { VouchersPage } from './pages/VouchersPage';
 import { QuotesPage } from './pages/QuotesPage';
 import { InboxPage } from './pages/InboxPage';
+import { PosPage } from './pages/PosPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -180,6 +181,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['billing:read']} />}>
               <Route path="/thu-ngan" element={<BillingPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['billing:manage']} />}>
+              <Route path="/pos" element={<PosPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['quote:read']} />}>
