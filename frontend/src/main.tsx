@@ -29,6 +29,7 @@ import { VouchersPage } from './pages/VouchersPage';
 import { QuotesPage } from './pages/QuotesPage';
 import { InboxPage } from './pages/InboxPage';
 import { PosPage } from './pages/PosPage';
+import { IntegrationsPage } from './pages/IntegrationsPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -173,6 +174,10 @@ function App() {
             <Route element={<ProtectedRoute requiredPermissions={['branch:manage']} />}>
               <Route path="/chi-nhanh" element={<BranchesPage />} />
               <Route path="/chuoi-bao-mat" element={<ChainSecurityPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['integration:read']} />}>
+              <Route path="/tich-hop" element={<IntegrationsPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['booking:manage']} />}>

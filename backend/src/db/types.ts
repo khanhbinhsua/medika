@@ -1193,6 +1193,31 @@ export interface QuoteLinesTable {
   created_at: Timestamp;
 }
 
+export type IntegrationSystem = 'his' | 'lis' | 'pacs' | 'erp';
+
+export interface IntegrationSettingsTable {
+  system: IntegrationSystem;
+  enabled: Generated<boolean>;
+  base_url: string | null;
+  api_key_enc: Buffer | null;
+  dek_wrapped: Buffer | null;
+  kek_reference: string | null;
+  note: string | null;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
+export interface IntegrationSyncLogTable {
+  id: Generated<string>;
+  system: string;
+  direction: string;
+  event_type: string;
+  status: string;
+  message: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
 export type InboxChannel = 'facebook' | 'call';
 
 export interface InboxThreadsTable {
@@ -1309,4 +1334,6 @@ export interface Database {
   quote_lines: QuoteLinesTable;
   inbox_threads: InboxThreadsTable;
   inbox_messages: InboxMessagesTable;
+  integration_settings: IntegrationSettingsTable;
+  integration_sync_log: IntegrationSyncLogTable;
 }
