@@ -1,6 +1,6 @@
 import type { Transaction } from 'kysely';
 import { db } from '../../db/index.js';
-import type { Database } from '../../db/types.js';
+import type { Database, CommissionMethod } from '../../db/types.js';
 import { writeAuditLog } from '../../audit/audit-logger.js';
 import { NotFoundError, ValidationError } from '../../middleware/errors.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
@@ -12,7 +12,13 @@ type Db = typeof db | Transaction<Database>;
 const n = (v: unknown) => Number(v ?? 0);
 
 export interface StaffDto { id: string; fullName: string; role: string }
-export interface RateDto extends StaffDto { ratePct: number }
+export interface RateDto extends StaffDto { ratePct: number; method: CommissionMethod; perCaseVnd: number }
+
+export const COMMISSION_METHOD_VI: Record<CommissionMethod, string> = {
+  revenue: '% doanh thu',
+  per_case: 'Số tiền/đơn',
+  revenue_first: '% doanh thu đơn đầu',
+};
 export interface EntryDto {
   id: string; kind: string; orderId: string | null; orderCode: string | null;
   earnerUserId: string | null; earnerReferrerId: string | null; earnerName: string | null;
@@ -30,17 +36,22 @@ export async function listStaff(): Promise<StaffDto[]> {
 export async function listRates(): Promise<RateDto[]> {
   const rows = await db.selectFrom('users as u').innerJoin('roles as r', 'r.id', 'u.role_id')
     .leftJoin('commission_rates as cr', 'cr.user_id', 'u.id')
-    .select(['u.id', 'u.full_name as fullName', 'r.name as role', 'cr.rate_pct'])
+    .select(['u.id', 'u.full_name as fullName', 'r.name as role', 'cr.rate_pct', 'cr.method', 'cr.per_case_vnd'])
     .where('u.status', '=', 'active').orderBy('u.full_name').execute();
-  return rows.map((r) => ({ id: r.id, fullName: r.fullName, role: r.role, ratePct: n(r.rate_pct) }));
+  return rows.map((r) => ({
+    id: r.id, fullName: r.fullName, role: r.role,
+    ratePct: n(r.rate_pct), method: (r.method ?? 'revenue') as CommissionMethod, perCaseVnd: n(r.per_case_vnd),
+  }));
 }
 
 export async function setRates(input: SetRatesInput, actor: Actor, meta: RequestMeta): Promise<RateDto[]> {
   await db.transaction().execute(async (trx) => {
     for (const r of input.rates) {
+      const method = r.method ?? 'revenue';
+      const perCase = r.perCaseVnd ?? 0;
       await trx.insertInto('commission_rates')
-        .values({ user_id: r.userId, rate_pct: r.ratePct })
-        .onConflict((oc) => oc.column('user_id').doUpdateSet({ rate_pct: r.ratePct, updated_at: new Date() }))
+        .values({ user_id: r.userId, rate_pct: r.ratePct, method, per_case_vnd: perCase })
+        .onConflict((oc) => oc.column('user_id').doUpdateSet({ rate_pct: r.ratePct, method, per_case_vnd: perCase, updated_at: new Date() }))
         .execute();
     }
     await writeAuditLog(trx, {
@@ -64,14 +75,36 @@ export async function commissionOnPaid(
   if (!order.staffId) return;
   const existing = await trx.selectFrom('commission_entries').select('id').where('order_id', '=', order.orderId).where('kind', '=', 'sale').executeTakeFirst();
   if (existing) return;
-  const rate = await trx.selectFrom('commission_rates').select('rate_pct').where('user_id', '=', order.staffId).executeTakeFirst();
-  const pct = n(rate?.rate_pct);
-  if (pct <= 0) return;
-  const amount = Math.floor((netVnd * pct) / 100);
+  const rate = await trx.selectFrom('commission_rates').select(['rate_pct', 'method', 'per_case_vnd']).where('user_id', '=', order.staffId).executeTakeFirst();
+  if (!rate) return;
+  const method = (rate.method ?? 'revenue') as CommissionMethod;
+  const pct = n(rate.rate_pct);
+
+  let amount = 0;
+  let baseForRecord = netVnd;
+  let ratePctForRecord = pct;
+
+  if (method === 'per_case') {
+    amount = n(rate.per_case_vnd);
+    baseForRecord = netVnd;
+    ratePctForRecord = 0;
+  } else if (method === 'revenue_first') {
+    // Doanh thu ngày đầu: chỉ tính cho đơn ĐẦU TIÊN của khách (chưa có đơn nào khác đã thu đủ).
+    const priorPaid = await trx.selectFrom('orders').select('id')
+      .where('patient_id', '=', order.patientId).where('status', '=', 'paid').where('id', '!=', order.orderId)
+      .executeTakeFirst();
+    if (priorPaid) return;
+    if (pct <= 0) return;
+    amount = Math.floor((netVnd * pct) / 100);
+  } else {
+    if (pct <= 0) return;
+    amount = Math.floor((netVnd * pct) / 100);
+  }
   if (amount <= 0) return;
+
   await trx.insertInto('commission_entries').values({
     kind: 'sale', order_id: order.orderId, patient_id: order.patientId, earner_user_id: order.staffId,
-    base_vnd: netVnd, rate_pct: pct, amount_vnd: amount, created_by: createdBy,
+    base_vnd: baseForRecord, rate_pct: ratePctForRecord, amount_vnd: amount, created_by: createdBy,
   }).execute();
 }
 
@@ -155,6 +188,40 @@ export async function reportCsv(q: ReportQuery): Promise<string> {
     ['Người nhận', 'Loại', 'Chờ chi (VND)', 'Đã chi (VND)', 'Tổng (VND)', 'Số khoản'],
     rows.map((r) => [r.earnerName, kindVi[r.kind] ?? r.kind, r.pendingVnd, r.paidVnd, r.totalVnd, r.count]),
   );
+}
+
+export interface StaffKpiDto {
+  staffId: string; staffName: string; ordersAssigned: number; ordersPaid: number;
+  closeRatePct: number; revenueVnd: number; commissionVnd: number;
+}
+
+/** KPI nhân viên bán hàng trong kỳ: tỉ lệ chốt (đơn thu đủ / đơn phụ trách), doanh thu, hoa hồng. */
+export async function staffKpi(q: ReportQuery): Promise<StaffKpiDto[]> {
+  const from = new Date(`${q.from}T00:00:00`);
+  const to = new Date(`${q.to}T23:59:59.999`);
+  const orders = await db.selectFrom('orders as o').innerJoin('users as u', 'u.id', 'o.staff_id')
+    .select(['o.staff_id', 'u.full_name as staff_name', 'o.status', 'o.total_vnd'])
+    .where('o.staff_id', 'is not', null).where('o.created_at', '>=', from).where('o.created_at', '<=', to).execute();
+  const comm = await db.selectFrom('commission_entries')
+    .select(['earner_user_id', (eb) => eb.fn.sum<string>('amount_vnd').as('s')])
+    .where('kind', '=', 'sale').where('created_at', '>=', from).where('created_at', '<=', to)
+    .where('earner_user_id', 'is not', null).groupBy('earner_user_id').execute();
+  const commBy = new Map(comm.map((c) => [c.earner_user_id, n(c.s)]));
+
+  const map = new Map<string, StaffKpiDto>();
+  for (const o of orders) {
+    const id = o.staff_id!;
+    let row = map.get(id);
+    if (!row) {
+      row = { staffId: id, staffName: o.staff_name, ordersAssigned: 0, ordersPaid: 0, closeRatePct: 0, revenueVnd: 0, commissionVnd: commBy.get(id) ?? 0 };
+      map.set(id, row);
+    }
+    row.ordersAssigned += 1;
+    if (o.status === 'paid') { row.ordersPaid += 1; row.revenueVnd += n(o.total_vnd); }
+  }
+  const rows = [...map.values()];
+  for (const r of rows) r.closeRatePct = r.ordersAssigned > 0 ? Math.round((r.ordersPaid / r.ordersAssigned) * 1000) / 10 : 0;
+  return rows.sort((a, b) => b.revenueVnd - a.revenueVnd);
 }
 
 // ── Nhóm C #2 — Người giới thiệu ──────────────────────────────────────────

@@ -3,13 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   fetchRates, saveRates, fetchEntries, markEntryPaid, fetchCommissionReport, exportCommissionCsv,
-  fetchSettings, saveSettings, fetchReferrers, createReferrer, updateReferrer,
-  COMMISSION_KIND_VI, COMMISSION_STATUS_VI, type Rate, type Referrer,
+  fetchSettings, saveSettings, fetchReferrers, createReferrer, updateReferrer, fetchStaffKpi,
+  COMMISSION_KIND_VI, COMMISSION_STATUS_VI, COMMISSION_METHOD_VI,
+  type Rate, type Referrer, type CommissionMethod,
 } from '../lib/commission';
 import { vnd } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -17,22 +18,72 @@ const monthStart = () => `${today().slice(0, 7)}-01`;
 
 export function CommissionPage() {
   const canManage = useAuthStore((s) => s.can)('commission:manage');
-  const [view, setView] = useState<'entries' | 'report' | 'rates' | 'referral'>('entries');
+  const [view, setView] = useState<'entries' | 'report' | 'kpi' | 'rates' | 'referral'>('entries');
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageHeader title="Hoa hồng & Giới thiệu" meta="Hoa hồng nhân viên theo doanh thu · thưởng người giới thiệu · đối soát & chi trả" />
+      <PageHeader title="Hoa hồng & Giới thiệu" meta="Hoa hồng theo doanh thu / số ca / đơn đầu · tỉ lệ chốt · thưởng giới thiệu" />
       <div className="flex flex-wrap items-center gap-2">
         <Seg active={view === 'entries'} onClick={() => setView('entries')}>Sổ hoa hồng</Seg>
         <Seg active={view === 'report'} onClick={() => setView('report')}>Báo cáo</Seg>
+        <Seg active={view === 'kpi'} onClick={() => setView('kpi')}>KPI nhân viên</Seg>
         {canManage && <Seg active={view === 'rates'} onClick={() => setView('rates')}>Mức hoa hồng</Seg>}
         {canManage && <Seg active={view === 'referral'} onClick={() => setView('referral')}>Giới thiệu & CTV</Seg>}
       </div>
       {view === 'entries' && <EntriesView canManage={canManage} />}
       {view === 'report' && <ReportView />}
+      {view === 'kpi' && <KpiView />}
       {view === 'rates' && canManage && <RatesView />}
       {view === 'referral' && canManage && <ReferralView />}
     </div>
+  );
+}
+
+function KpiView() {
+  const [from, setFrom] = useState(monthStart());
+  const [to, setTo] = useState(today());
+  const kpi = useQuery({ queryKey: ['commission-kpi', from, to], queryFn: () => fetchStaffKpi(from, to) });
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Từ ngày"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Đến ngày"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+      <p className="text-xs text-ink-soft">Tỉ lệ chốt = số đơn đã thu đủ / số đơn nhân viên phụ trách (tạo trong kỳ).</p>
+      {kpi.isError && <Alert>{getErrorMessage(kpi.error)}</Alert>}
+      {kpi.isPending ? (
+        <Skeleton className="h-40 w-full" />
+      ) : kpi.data && kpi.data.length > 0 ? (
+        <div className="plate overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-rule text-left text-xs text-ink-soft">
+                <th className="px-3 py-2 font-medium">Nhân viên</th>
+                <th className="px-3 py-2 text-right font-medium">Đơn phụ trách</th>
+                <th className="px-3 py-2 text-right font-medium">Đơn chốt</th>
+                <th className="px-3 py-2 text-right font-medium">Tỉ lệ chốt</th>
+                <th className="px-3 py-2 text-right font-medium">Doanh thu</th>
+                <th className="px-3 py-2 text-right font-medium">Hoa hồng</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-rule">
+              {kpi.data.map((r) => (
+                <tr key={r.staffId}>
+                  <td className="px-3 py-2">{r.staffName}</td>
+                  <td className="tabular px-3 py-2 text-right">{r.ordersAssigned}</td>
+                  <td className="tabular px-3 py-2 text-right text-ok">{r.ordersPaid}</td>
+                  <td className="tabular px-3 py-2 text-right font-medium">{r.closeRatePct}%</td>
+                  <td className="tabular px-3 py-2 text-right">{vnd(r.revenueVnd)}</td>
+                  <td className="tabular px-3 py-2 text-right text-accent">{vnd(r.commissionVnd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="py-10 text-center text-sm text-ink-soft">Chưa có đơn nào gắn nhân viên phụ trách trong kỳ.</p>
+      )}
+    </section>
   );
 }
 
@@ -234,12 +285,25 @@ function ReportView() {
   );
 }
 
+const METHOD_OPTS: CommissionMethod[] = ['revenue', 'revenue_first', 'per_case'];
+const rateSel = 'h-9 rounded-md border border-rule-strong bg-surface px-2 text-sm text-ink';
+
 function RatesView() {
   const qc = useQueryClient();
   const rates = useQuery({ queryKey: ['commission-rates'], queryFn: fetchRates });
-  const [draft, setDraft] = useState<Record<string, string>>({});
+  // draft[userId] = { pct, method, perCase } chỉ chứa nhân viên đã sửa.
+  const [draft, setDraft] = useState<Record<string, { pct: string; method: CommissionMethod; perCase: string }>>({});
+
+  const rowOf = (r: Rate) => draft[r.id] ?? { pct: String(r.ratePct), method: r.method, perCase: String(r.perCaseVnd) };
+  const edit = (r: Rate, patch: Partial<{ pct: string; method: CommissionMethod; perCase: string }>) =>
+    setDraft((p) => ({ ...p, [r.id]: { ...rowOf(r), ...patch } }));
+
   const save = useMutation({
-    mutationFn: (list: Rate[]) => saveRates(list.map((r) => ({ userId: r.id, ratePct: draft[r.id] !== undefined ? Number(draft[r.id]) : r.ratePct }))),
+    mutationFn: (list: Rate[]) =>
+      saveRates(list.map((r) => {
+        const v = rowOf(r);
+        return { userId: r.id, ratePct: Number(v.pct || 0), method: v.method, perCaseVnd: Number(v.perCase || 0) };
+      })),
     onSuccess: () => { toast.success('Đã lưu mức hoa hồng'); setDraft({}); void qc.invalidateQueries({ queryKey: ['commission-rates'] }); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
@@ -250,22 +314,37 @@ function RatesView() {
 
   return (
     <section className="space-y-4">
-      <p className="text-sm text-ink-soft">Mức % hoa hồng áp trên doanh thu ròng của đơn mà nhân viên phụ trách. Để 0 nếu không tính.</p>
+      <p className="text-sm text-ink-soft">
+        Mỗi nhân viên chọn cách tính hoa hồng khi đơn phụ trách thu đủ: <b>% doanh thu</b> (ròng),
+        <b> % doanh thu đơn đầu</b> (chỉ đơn đầu tiên của khách), hoặc <b>số tiền / đơn</b> (cố định mỗi đơn).
+      </p>
       <div className="plate divide-y divide-rule">
-        {rates.data!.map((r) => (
-          <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-            <div><span className="font-medium">{r.fullName}</span> <span className="text-xs text-ink-faint">{r.role}</span></div>
-            <div className="flex items-center gap-1">
-              <Input
-                inputMode="decimal"
-                value={draft[r.id] ?? String(r.ratePct)}
-                onChange={(e) => setDraft((p) => ({ ...p, [r.id]: e.target.value.replace(/[^\d.]/g, '') }))}
-                className="h-9 w-24 text-right"
-              />
-              <span className="text-sm text-ink-soft">%</span>
+        {rates.data!.map((r) => {
+          const v = rowOf(r);
+          return (
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+              <div className="min-w-[8rem]"><span className="font-medium">{r.fullName}</span> <span className="text-xs text-ink-faint">{r.role}</span></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={v.method} onChange={(e) => edit(r, { method: e.target.value as CommissionMethod })} className={rateSel}>
+                  {METHOD_OPTS.map((m) => (
+                    <option key={m} value={m}>{COMMISSION_METHOD_VI[m]}</option>
+                  ))}
+                </select>
+                {v.method === 'per_case' ? (
+                  <div className="flex items-center gap-1">
+                    <MoneyInput value={v.perCase} onValueChange={(d) => edit(r, { perCase: d })} className="h-9 w-28 text-right" />
+                    <span className="text-xs text-ink-soft">₫/đơn</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <Input inputMode="decimal" value={v.pct} onChange={(e) => edit(r, { pct: e.target.value.replace(/[^\d.]/g, '') })} className="h-9 w-20 text-right" />
+                    <span className="text-xs text-ink-soft">%</span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="flex justify-end">
         <Button loading={save.isPending} disabled={!dirty} onClick={() => save.mutate(rates.data!)}>Lưu mức</Button>

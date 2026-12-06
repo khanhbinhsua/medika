@@ -41,6 +41,11 @@ export async function report(req: Request, res: Response) {
   noStore(res);
   res.json(await service.report(q));
 }
+export async function staffKpi(req: Request, res: Response) {
+  const q = reportSchema.parse(req.query);
+  noStore(res);
+  res.json(await service.staffKpi(q));
+}
 export async function exportReport(req: Request, res: Response) {
   const q = reportSchema.parse(req.query);
   const csv = await service.reportCsv(q);

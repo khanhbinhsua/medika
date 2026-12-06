@@ -958,9 +958,13 @@ export interface InventoryMovementsTable {
 export type CommissionKind = 'sale' | 'referral';
 export type CommissionStatus = 'pending' | 'paid';
 
+export type CommissionMethod = 'revenue' | 'per_case' | 'revenue_first';
+
 export interface CommissionRatesTable {
   user_id: string;
   rate_pct: Numeric;
+  method: Generated<CommissionMethod>;
+  per_case_vnd: Numeric;
   updated_at: Timestamp;
 }
 

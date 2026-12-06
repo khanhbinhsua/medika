@@ -3,8 +3,20 @@ import { apiClient } from './api-client';
 export const COMMISSION_KIND_VI: Record<string, string> = { sale: 'Bán hàng', referral: 'Giới thiệu' };
 export const COMMISSION_STATUS_VI: Record<string, string> = { pending: 'Chờ chi', paid: 'Đã chi' };
 
+export type CommissionMethod = 'revenue' | 'per_case' | 'revenue_first';
+export const COMMISSION_METHOD_VI: Record<CommissionMethod, string> = {
+  revenue: '% doanh thu',
+  per_case: 'Số tiền / đơn',
+  revenue_first: '% doanh thu đơn đầu',
+};
+
 export interface Staff { id: string; fullName: string; role: string }
-export interface Rate extends Staff { ratePct: number }
+export interface Rate extends Staff { ratePct: number; method: CommissionMethod; perCaseVnd: number }
+
+export interface StaffKpi {
+  staffId: string; staffName: string; ordersAssigned: number; ordersPaid: number;
+  closeRatePct: number; revenueVnd: number; commissionVnd: number;
+}
 export interface CommissionEntry {
   id: string; kind: string; orderId: string | null; orderCode: string | null;
   earnerUserId: string | null; earnerReferrerId: string | null; earnerName: string | null;
@@ -22,8 +34,12 @@ export async function fetchRates(): Promise<Rate[]> {
   const { data } = await apiClient.get<Rate[]>('/commission/rates');
   return data;
 }
-export async function saveRates(rates: { userId: string; ratePct: number }[]): Promise<Rate[]> {
+export async function saveRates(rates: { userId: string; ratePct: number; method?: CommissionMethod; perCaseVnd?: number }[]): Promise<Rate[]> {
   const { data } = await apiClient.put<Rate[]>('/commission/rates', { rates });
+  return data;
+}
+export async function fetchStaffKpi(from: string, to: string): Promise<StaffKpi[]> {
+  const { data } = await apiClient.get<StaffKpi[]>('/commission/staff-kpi', { params: { from, to } });
   return data;
 }
 export async function fetchEntries(params: { from?: string; to?: string; status?: string } = {}): Promise<CommissionEntry[]> {

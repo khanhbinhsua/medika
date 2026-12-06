@@ -6,6 +6,8 @@ export const setRatesSchema = z.object({
   rates: z.array(z.object({
     userId: z.string().uuid(),
     ratePct: z.coerce.number().min(0).max(100),
+    method: z.enum(['revenue', 'per_case', 'revenue_first']).optional(),
+    perCaseVnd: z.coerce.number().int().min(0).max(1_000_000_000).optional(),
   })).min(1).max(500),
 });
 

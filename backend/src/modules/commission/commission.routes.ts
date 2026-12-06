@@ -12,6 +12,7 @@ commissionRouter.put('/rates', authorize('commission:manage'), asyncHandler(cont
 commissionRouter.get('/entries', authorize('commission:read'), asyncHandler(controller.entries));
 commissionRouter.post('/entries/:id/mark-paid', authorize('commission:manage'), asyncHandler(controller.markPaid));
 commissionRouter.get('/report', authorize('commission:read'), asyncHandler(controller.report));
+commissionRouter.get('/staff-kpi', authorize('commission:read'), asyncHandler(controller.staffKpi));
 commissionRouter.get('/report.csv', authorize('commission:read'), asyncHandler(controller.exportReport));
 
 // Nhóm C #2 — người giới thiệu
