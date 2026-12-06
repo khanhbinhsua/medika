@@ -5,6 +5,7 @@ import {
   fetchConsents,
   recordConsent,
   revokeConsent,
+  fetchConsentSignature,
   CONSENT_LABELS,
 } from '../lib/compliance';
 import type { Consent, ConsentType } from '../lib/compliance';
@@ -13,6 +14,7 @@ import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
 import { Button, Alert, Badge, Skeleton, Input, Field } from './ui';
 import { DialogShell } from './DialogShell';
+import { SignaturePad } from './SignaturePad';
 
 const ALL_TYPES = Object.keys(CONSENT_LABELS) as ConsentType[];
 
@@ -21,6 +23,7 @@ export function PatientConsents({ patientId }: { patientId: string }) {
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState<ConsentType | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [viewingSignature, setViewingSignature] = useState<Consent | null>(null);
 
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['consents', patientId],
@@ -85,6 +88,18 @@ export function PatientConsents({ patientId }: { patientId: string }) {
                         <span className="tabular">{formatDateTime(consent.grantedAt)}</span> · bản{' '}
                         {consent.documentVersion}
                         {consent.witnessedByName ? ` · chứng kiến: ${consent.witnessedByName}` : ''}
+                        {consent.hasSignature && (
+                          <>
+                            {' · '}
+                            <button
+                              type="button"
+                              onClick={() => setViewingSignature(consent)}
+                              className="text-accent hover:underline"
+                            >
+                              ✓ Đã ký — xem chữ ký
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -145,7 +160,51 @@ export function PatientConsents({ patientId }: { patientId: string }) {
           }}
         />
       )}
+
+      {viewingSignature && (
+        <SignatureViewer consent={viewingSignature} onClose={() => setViewingSignature(null)} />
+      )}
     </section>
+  );
+}
+
+function SignatureViewer({ consent, onClose }: { consent: Consent; onClose: () => void }) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ['consent-signature', consent.id],
+    queryFn: () => fetchConsentSignature(consent.id),
+  });
+
+  return (
+    <DialogShell
+      eyebrow="Chữ ký"
+      title={CONSENT_LABELS[consent.consentType]}
+      onClose={onClose}
+      maxWidth="max-w-md"
+    >
+      <div className="space-y-3 p-5">
+        {consent.signedAt && (
+          <p className="text-xs text-ink-faint">
+            Ký lúc <span className="tabular">{formatDateTime(consent.signedAt)}</span>
+          </p>
+        )}
+        {isError ? (
+          <Alert>{getErrorMessage(error)}</Alert>
+        ) : isPending ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          <img
+            src={data}
+            alt="Chữ ký bệnh nhân"
+            className="w-full rounded border border-rule-strong bg-white"
+          />
+        )}
+        <div className="flex justify-end">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Đóng
+          </Button>
+        </div>
+      </div>
+    </DialogShell>
   );
 }
 
@@ -163,6 +222,7 @@ function RecordConsentDialog({
   const [granted, setGranted] = useState(true);
   const [documentVersion, setDocumentVersion] = useState('v1.0');
   const [notes, setNotes] = useState('');
+  const [signature, setSignature] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -173,6 +233,7 @@ function RecordConsentDialog({
         granted,
         documentVersion: documentVersion.trim(),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(granted && signature ? { signature } : {}),
       }),
     onSuccess: () => {
       toast.success('Đã ghi nhận');
@@ -228,6 +289,18 @@ function RecordConsentDialog({
         <Field label="Ghi chú">
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
         </Field>
+
+        {granted && (
+          <div>
+            <span className="field-label">Chữ ký bệnh nhân</span>
+            <div className="mt-1.5">
+              <SignaturePad onChange={setSignature} />
+            </div>
+            <p className="mt-1 text-xs text-ink-faint">
+              Chữ ký được lưu mã hoá cùng hồ sơ (PDPL/TT13). Có thể bỏ trống nếu ký trên giấy.
+            </p>
+          </div>
+        )}
 
         <p className="text-xs text-ink-faint">
           Quyết định trước đó (nếu có) sẽ được đánh dấu thu hồi nhưng vẫn giữ trong lịch sử.

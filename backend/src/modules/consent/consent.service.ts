@@ -1,8 +1,12 @@
 import { db } from '../../db/index.js';
 import type { ConsentType } from '../../db/types.js';
-import { writeAuditLog } from '../../audit/audit-logger.js';
+import { writeAuditLog, writePhiAccessLog } from '../../audit/audit-logger.js';
 import { NotFoundError, ConflictError } from '../../middleware/errors.js';
+import { loadDek } from '../../crypto/dek-store.js';
+import { encryptBuffer, decryptBuffer, zeroize } from '../../crypto/field-encryption.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
+
+const PNG_DATA_URL_PREFIX = 'data:image/png;base64,';
 
 export interface ConsentDto {
   id: string;
@@ -14,6 +18,8 @@ export interface ConsentDto {
   revokedAt: Date | null;
   witnessedByName: string | null;
   notes: string | null;
+  hasSignature: boolean;
+  signedAt: Date | null;
 }
 
 export const CONSENT_TYPES: ConsentType[] = [
@@ -54,11 +60,12 @@ export async function recordConsent(
     granted: boolean;
     documentVersion: string;
     notes?: string | undefined;
+    signature?: string | undefined;
   },
   actor: Actor,
   meta: RequestMeta,
 ): Promise<ConsentDto> {
-  await requirePatient(input.patientId);
+  const patient = await requirePatient(input.patientId);
 
   return db.transaction().execute(async (trx) => {
     await trx
@@ -69,6 +76,21 @@ export async function recordConsent(
       .where('revoked_at', 'is', null)
       .execute();
 
+    // Chữ ký (nếu có) mã hoá bằng DEK của bệnh nhân — lưu byte PNG, không lưu chuỗi base64.
+    let signatureEnc: Buffer | null = null;
+    if (input.signature) {
+      const b64 = input.signature.startsWith(PNG_DATA_URL_PREFIX)
+        ? input.signature.slice(PNG_DATA_URL_PREFIX.length)
+        : input.signature;
+      const png = Buffer.from(b64, 'base64');
+      const dek = await loadDek(trx, patient.dek_id);
+      try {
+        signatureEnc = encryptBuffer(png, dek);
+      } finally {
+        zeroize(dek);
+      }
+    }
+
     const row = await trx
       .insertInto('patient_consents')
       .values({
@@ -78,6 +100,8 @@ export async function recordConsent(
         document_version: input.documentVersion,
         witnessed_by: actor.id,
         notes: input.notes ?? null,
+        signature_enc: signatureEnc,
+        ...(signatureEnc ? { signed_at: new Date() } : {}),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -157,13 +181,57 @@ export async function hasActiveConsent(patientId: string, consentType: ConsentTy
 async function requirePatient(patientId: string) {
   const patient = await db
     .selectFrom('patients')
-    .select('id')
+    .select(['id', 'dek_id'])
     .where('id', '=', patientId)
     .where('deleted_at', 'is', null)
     .executeTakeFirst();
 
   if (!patient) throw new NotFoundError('Bệnh nhân');
   return patient;
+}
+
+/**
+ * Trả ảnh chữ ký (data URL PNG) sau khi giải mã — ghi phi_access_logs vì chữ ký là
+ * dữ liệu cá nhân nhạy cảm. 404 nếu bản ghi không có chữ ký.
+ */
+export async function getConsentSignature(
+  consentId: string,
+  actor: Actor,
+  meta: RequestMeta,
+): Promise<{ dataUrl: string }> {
+  const row = await db
+    .selectFrom('patient_consents')
+    .innerJoin('patients', 'patients.id', 'patient_consents.patient_id')
+    .select([
+      'patient_consents.patient_id',
+      'patient_consents.signature_enc',
+      'patients.dek_id',
+    ])
+    .where('patient_consents.id', '=', consentId)
+    .executeTakeFirst();
+
+  if (!row || !row.signature_enc) throw new NotFoundError('Chữ ký');
+
+  const dek = await loadDek(db, row.dek_id);
+  let png: Buffer;
+  try {
+    png = decryptBuffer(row.signature_enc, dek);
+  } finally {
+    zeroize(dek);
+  }
+
+  await db.transaction().execute((trx) =>
+    writePhiAccessLog(trx, {
+      requestId: meta.requestId,
+      patientId: row.patient_id,
+      accessedBy: actor.id,
+      accessType: 'view',
+      fieldsAccessed: ['consent_signature'],
+      ipAddress: meta.ipAddress,
+    }),
+  );
+
+  return { dataUrl: PNG_DATA_URL_PREFIX + png.toString('base64') };
 }
 
 interface ConsentRow {
@@ -176,6 +244,8 @@ interface ConsentRow {
   revoked_at: Date | null;
   notes: string | null;
   witnessed_by_name: string | null;
+  signature_enc: Buffer | null;
+  signed_at: Date | null;
 }
 
 function toDto(row: ConsentRow): ConsentDto {
@@ -189,5 +259,7 @@ function toDto(row: ConsentRow): ConsentDto {
     revokedAt: row.revoked_at,
     witnessedByName: row.witnessed_by_name,
     notes: row.notes,
+    hasSignature: row.signature_enc != null,
+    signedAt: row.signed_at,
   };
 }

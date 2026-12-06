@@ -18,6 +18,12 @@ const recordSchema = z.object({
   granted: z.boolean(),
   documentVersion: z.string().trim().min(1, 'Cần ghi phiên bản văn bản đã ký').max(50),
   notes: z.string().trim().max(1000).optional(),
+  // Ảnh chữ ký PNG dạng data URL (tuỳ chọn). Chặn ~1.5MB để tránh payload lạm dụng.
+  signature: z
+    .string()
+    .startsWith('data:image/png;base64,', 'Chữ ký phải là ảnh PNG')
+    .max(1_500_000, 'Chữ ký quá lớn')
+    .optional(),
 });
 
 const idParam = z.object({ consentId: z.string().uuid('Mã bản ghi không hợp lệ') });
@@ -48,6 +54,16 @@ consentRouter.post(
     const input = recordSchema.parse(req.body);
     res.setHeader('Cache-Control', 'no-store');
     res.status(201).json(await service.recordConsent(input, actor(req), meta(req)));
+  }),
+);
+
+consentRouter.get(
+  '/:consentId/signature',
+  authorize('patient:read'),
+  asyncHandler(async (req, res) => {
+    const { consentId } = idParam.parse(req.params);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await service.getConsentSignature(consentId, actor(req), meta(req)));
   }),
 );
 

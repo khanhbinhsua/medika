@@ -172,6 +172,9 @@ export interface PatientConsentsTable {
   revoked_at: Timestamp | null;
   witnessed_by: string | null;
   notes: string | null;
+  /** #24 — ảnh chữ ký tay (PNG) mã hoá bằng DEK bệnh nhân. */
+  signature_enc: Buffer | null;
+  signed_at: Timestamp | null;
 }
 
 export interface AppointmentsTable {

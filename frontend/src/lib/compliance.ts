@@ -99,6 +99,8 @@ export interface Consent {
   revokedAt: string | null;
   witnessedByName: string | null;
   notes: string | null;
+  hasSignature: boolean;
+  signedAt: string | null;
 }
 
 export const CONSENT_LABELS: Record<ConsentType, string> = {
@@ -121,6 +123,12 @@ export async function recordConsent(input: Record<string, unknown>) {
 
 export async function revokeConsent(consentId: string) {
   await apiClient.post(`/consents/${consentId}/revoke`);
+}
+
+/** Lấy ảnh chữ ký (data URL PNG) của một bản ghi đồng ý — backend ghi phi_access_logs. */
+export async function fetchConsentSignature(consentId: string) {
+  const { data } = await apiClient.get<{ dataUrl: string }>(`/consents/${consentId}/signature`);
+  return data.dataUrl;
 }
 
 // ── Nhãn hiển thị ─────────────────────────────────────────────────────
