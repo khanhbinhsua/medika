@@ -1,0 +1,16 @@
+{
+  "name": "CRM Y Tế",
+  "short_name": "CRM Y Tế",
+  "description": "Quản lý phòng khám, spa & thẩm mỹ viện — bệnh nhân, lịch hẹn, thu ngân, chăm sóc.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf9f7",
+  "theme_color": "#0d7d8a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

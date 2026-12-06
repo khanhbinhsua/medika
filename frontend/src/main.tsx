@@ -251,3 +251,11 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// PWA: đăng ký service worker (chỉ ở bản build production — tránh vướng HMR khi dev).
+// SW không cache /api nên không lưu lại dữ liệu bệnh nhân (PHI).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
