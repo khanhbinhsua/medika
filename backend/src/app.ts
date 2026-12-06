@@ -43,6 +43,7 @@ import { telesaleRouter } from './modules/telesale/telesale.routes.js';
 import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
 import { inboxRouter, inboxWebhookRouter } from './modules/inbox/inbox.routes.js';
 import { integrationRouter } from './modules/integration/integration.routes.js';
+import { chatbotRouter } from './modules/chatbot/chatbot.routes.js';
 import { careAutomationRouter } from './modules/care-automation/care-automation.routes.js';
 import { accountingRouter } from './modules/accounting/accounting.routes.js';
 import { securityRouter } from './modules/security/security.routes.js';
@@ -155,6 +156,7 @@ export function createApp() {
   app.use('/api/inbox/webhook', inboxWebhookRouter);
   app.use('/api/inbox', inboxRouter);
   app.use('/api/integrations', integrationRouter);
+  app.use('/api/chatbot', chatbotRouter);
   app.use('/api/care-automation', careAutomationRouter);
   app.use('/api/accounting', accountingRouter);
   app.use('/api/security', securityRouter);

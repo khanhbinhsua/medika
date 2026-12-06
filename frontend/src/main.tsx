@@ -30,6 +30,7 @@ import { QuotesPage } from './pages/QuotesPage';
 import { InboxPage } from './pages/InboxPage';
 import { PosPage } from './pages/PosPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
+import { ChatbotPage } from './pages/ChatbotPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CommissionPage } from './pages/CommissionPage';
 import { AccountingPage } from './pages/AccountingPage';
@@ -222,6 +223,10 @@ function App() {
 
             <Route element={<ProtectedRoute requiredPermissions={['inbox:read']} />}>
               <Route path="/hop-thu" element={<InboxPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredPermissions={['chatbot:read']} />}>
+              <Route path="/chatbot" element={<ChatbotPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={['audit:read']} />}>

@@ -1,0 +1,32 @@
+import { apiClient } from './api-client';
+
+export interface ChatbotSettings {
+  enabled: boolean; replyUnmatched: boolean; fallbackMessage: string | null; aiEnabled: boolean; updatedAt: string | null;
+}
+export interface Faq { id: string; label: string; keywords: string; answer: string; active: boolean; sort: number }
+
+export async function fetchChatbotSettings(): Promise<ChatbotSettings> {
+  const { data } = await apiClient.get<ChatbotSettings>('/chatbot/settings');
+  return data;
+}
+export async function saveChatbotSettings(body: {
+  enabled: boolean; replyUnmatched: boolean; fallbackMessage?: string | null; aiEnabled?: boolean;
+}): Promise<ChatbotSettings> {
+  const { data } = await apiClient.put<ChatbotSettings>('/chatbot/settings', body);
+  return data;
+}
+export async function fetchFaqs(): Promise<Faq[]> {
+  const { data } = await apiClient.get<Faq[]>('/chatbot/faqs');
+  return data;
+}
+export async function createFaq(body: { label: string; keywords: string; answer: string; active?: boolean; sort?: number }): Promise<Faq[]> {
+  const { data } = await apiClient.post<Faq[]>('/chatbot/faqs', body);
+  return data;
+}
+export async function updateFaq(id: string, body: Partial<{ label: string; keywords: string; answer: string; active: boolean; sort: number }>): Promise<Faq[]> {
+  const { data } = await apiClient.patch<Faq[]>(`/chatbot/faqs/${id}`, body);
+  return data;
+}
+export async function deleteFaq(id: string): Promise<void> {
+  await apiClient.delete(`/chatbot/faqs/${id}`);
+}

@@ -1193,6 +1193,27 @@ export interface QuoteLinesTable {
   created_at: Timestamp;
 }
 
+export interface ChatbotSettingsTable {
+  id: string;
+  enabled: Generated<boolean>;
+  reply_unmatched: Generated<boolean>;
+  fallback_message: string | null;
+  ai_enabled: Generated<boolean>;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
+export interface ChatbotFaqsTable {
+  id: Generated<string>;
+  label: string;
+  keywords: string;
+  answer: string;
+  active: Generated<boolean>;
+  sort: Generated<number>;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
 export type IntegrationSystem = 'his' | 'lis' | 'pacs' | 'erp';
 
 export interface IntegrationSettingsTable {
@@ -1336,4 +1357,6 @@ export interface Database {
   inbox_messages: InboxMessagesTable;
   integration_settings: IntegrationSettingsTable;
   integration_sync_log: IntegrationSyncLogTable;
+  chatbot_settings: ChatbotSettingsTable;
+  chatbot_faqs: ChatbotFaqsTable;
 }

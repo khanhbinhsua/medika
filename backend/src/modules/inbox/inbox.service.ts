@@ -5,6 +5,7 @@ import { writeAuditLog } from '../../audit/audit-logger.js';
 import { NotFoundError, ValidationError, ConflictError } from '../../middleware/errors.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
 import { getFbProvider } from './inbox.provider.js';
+import { resolveAutoReply } from '../chatbot/chatbot.service.js';
 import type { LogCallInput } from './inbox.schemas.js';
 
 export interface ThreadDto {
@@ -67,12 +68,30 @@ async function ensureThread(trx: Transaction<Database>, channel: InboxChannel, e
 
 /** Tin Facebook đến (webhook / mô phỏng). Tạo/cập nhật hội thoại + tăng chưa đọc. */
 export async function receiveFacebookInbound(psid: string, displayName: string | null, text: string, providerMessageId?: string): Promise<string> {
-  return db.transaction().execute(async (trx) => {
-    const id = await ensureThread(trx, 'facebook', psid, displayName);
-    await trx.insertInto('inbox_messages').values({ thread_id: id, direction: 'in', kind: 'text', content: text, provider_message_id: providerMessageId ?? null }).execute();
-    await trx.updateTable('inbox_threads').set((eb) => ({ last_message_at: new Date(), unread: eb('unread', '+', 1) })).where('id', '=', id).execute();
-    return id;
+  const id = await db.transaction().execute(async (trx) => {
+    const tid = await ensureThread(trx, 'facebook', psid, displayName);
+    await trx.insertInto('inbox_messages').values({ thread_id: tid, direction: 'in', kind: 'text', content: text, provider_message_id: providerMessageId ?? null }).execute();
+    await trx.updateTable('inbox_threads').set((eb) => ({ last_message_at: new Date(), unread: eb('unread', '+', 1) })).where('id', '=', tid).execute();
+    return tid;
   });
+
+  // Chatbot trả lời tự động — ngoài giao dịch; lỗi gửi KHÔNG được làm hỏng việc lưu tin đến.
+  // Tin bot gửi lưu là 'out' với sent_by = null (không phải nhân viên nào).
+  try {
+    const answer = await resolveAutoReply(text);
+    if (answer) {
+      const r = await getFbProvider().send(psid, answer);
+      if (r.ok) {
+        await db.insertInto('inbox_messages').values({
+          thread_id: id, direction: 'out', kind: 'text', content: answer, provider_message_id: r.providerMessageId ?? null,
+        }).execute();
+        await db.updateTable('inbox_threads').set({ last_message_at: new Date() }).where('id', '=', id).execute();
+      }
+    }
+  } catch {
+    /* bỏ qua lỗi bot */
+  }
+  return id;
 }
 
 export async function replyFacebook(threadId: string, text: string, actor: Actor, meta: RequestMeta): Promise<ThreadDetailDto> {
