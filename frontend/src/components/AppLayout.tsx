@@ -10,7 +10,8 @@ import { GlobalSearch } from './GlobalSearch';
 
 type IconName =
   | 'dashboard' | 'patients' | 'calendar' | 'booking' | 'wallet' | 'clipboard'
-  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit' | 'box' | 'coin' | 'phone' | 'chat' | 'heart';
+  | 'survey' | 'megaphone' | 'bell' | 'chart' | 'users' | 'branch' | 'audit' | 'box' | 'coin' | 'phone' | 'chat' | 'heart'
+  | 'pos' | 'banknote' | 'calculator' | 'tag' | 'ticket' | 'bot' | 'inbox' | 'lock' | 'scan' | 'link';
 
 interface NavItem {
   to: string;
@@ -32,28 +33,28 @@ const GROUPS: NavGroup[] = [
     label: 'Vận hành',
     items: [
       { to: '/benh-nhan', label: 'Bệnh nhân', icon: 'patients', permission: 'patient:read' },
-      { to: '/quet-ma', label: 'Quét mã', icon: 'box', permission: 'patient:read' },
+      { to: '/quet-ma', label: 'Quét mã', icon: 'scan', permission: 'patient:read' },
       { to: '/lich-hen', label: 'Lịch hẹn', icon: 'calendar', permission: 'appointment:read' },
       { to: '/dat-lich-online', label: 'Đặt lịch online', icon: 'booking', permission: 'booking:manage' },
       { to: '/thu-ngan', label: 'Thu ngân', icon: 'wallet', permission: 'billing:read' },
-      { to: '/pos', label: 'Bán nhanh', icon: 'wallet', permission: 'billing:manage' },
-      { to: '/bao-gia', label: 'Báo giá', icon: 'clipboard', permission: 'quote:read' },
-      { to: '/voucher', label: 'Voucher', icon: 'megaphone', permission: 'voucher:read' },
+      { to: '/pos', label: 'Bán nhanh', icon: 'pos', permission: 'billing:manage' },
+      { to: '/bao-gia', label: 'Báo giá', icon: 'tag', permission: 'quote:read' },
+      { to: '/voucher', label: 'Voucher', icon: 'ticket', permission: 'voucher:read' },
       { to: '/kho', label: 'Kho vật tư', icon: 'box', permission: 'inventory:read' },
     ],
   },
   {
     label: 'Chăm sóc khách hàng',
     items: [
-      { to: '/chi-tieu', label: 'Chi tiêu KH', icon: 'wallet', permission: 'spending:read' },
+      { to: '/chi-tieu', label: 'Chi tiêu KH', icon: 'banknote', permission: 'spending:read' },
       { to: '/phac-do', label: 'Phác đồ', icon: 'clipboard', permission: 'treatment:read' },
       { to: '/khao-sat', label: 'Khảo sát', icon: 'survey', permission: 'survey:read' },
       { to: '/marketing', label: 'Marketing', icon: 'megaphone', permission: 'marketing:read' },
       { to: '/cham-soc-tu-dong', label: 'Chăm sóc tự động', icon: 'heart', permission: 'marketing:read' },
       { to: '/telesale', label: 'Telesale', icon: 'phone', permission: 'telesale:read' },
       { to: '/zalo', label: 'Hộp thư Zalo', icon: 'chat', permission: 'zalo:read' },
-      { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'chat', permission: 'inbox:read' },
-      { to: '/chatbot', label: 'Chatbot', icon: 'heart', permission: 'chatbot:read' },
+      { to: '/hop-thu', label: 'Hộp thư đa kênh', icon: 'inbox', permission: 'inbox:read' },
+      { to: '/chatbot', label: 'Chatbot', icon: 'bot', permission: 'chatbot:read' },
       { to: '/thong-bao', label: 'Thông báo', icon: 'bell', permission: 'notification:manage' },
     ],
   },
@@ -62,7 +63,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/bao-cao', label: 'Báo cáo', icon: 'chart', permission: 'report:read' },
       { to: '/hoa-hong', label: 'Hoa hồng', icon: 'coin', permission: 'commission:read' },
-      { to: '/ke-toan', label: 'Kế toán', icon: 'wallet', permission: 'accounting:read' },
+      { to: '/ke-toan', label: 'Kế toán', icon: 'calculator', permission: 'accounting:read' },
     ],
   },
   {
@@ -70,8 +71,8 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/nhan-vien', label: 'Nhân viên', icon: 'users', permission: 'user:read' },
       { to: '/chi-nhanh', label: 'Chi nhánh', icon: 'branch', permission: 'branch:manage' },
-      { to: '/chuoi-bao-mat', label: 'Chuỗi & Bảo mật', icon: 'branch', permission: 'branch:manage' },
-      { to: '/ket-noi', label: 'Kết nối & tích hợp', icon: 'box', anyPermission: ['notification:manage', 'zalo:manage', 'inbox:manage', 'integration:read'] },
+      { to: '/chuoi-bao-mat', label: 'Chuỗi & Bảo mật', icon: 'lock', permission: 'branch:manage' },
+      { to: '/ket-noi', label: 'Kết nối & tích hợp', icon: 'link', anyPermission: ['notification:manage', 'zalo:manage', 'inbox:manage', 'integration:read'] },
       { to: '/nhat-ky', label: 'Nhật ký kiểm toán', icon: 'audit', permission: 'audit:read' },
     ],
   },
@@ -279,6 +280,16 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
     phone: (<path d="M5.2 2.6 6.5 5 5 6.4a8 8 0 0 0 3.6 3.6L10 8.5l2.4 1.3c.4.2.6.6.5 1l-.3 1.4a1.2 1.2 0 0 1-1.3.9C6.3 12.7 3.3 9.7 2.5 4.9a1.2 1.2 0 0 1 .9-1.3l1.4-.3c.4-.1.8.1 1 .5z" />),
     chat: (<path d="M2.75 3.5h10.5v7H6.5L3.5 13V10.5H2.75z" />),
     heart: (<path d="M8 13.3S2.5 10 2.5 6.2A2.7 2.7 0 0 1 8 5a2.7 2.7 0 0 1 5.5 1.2C13.5 10 8 13.3 8 13.3z" />),
+    pos: (<><path d="M4 2.5h8v11l-1.5-1-1.3 1-1.2-1-1.3 1-1.2-1L4 13.5z" /><path d="M6 6h4M6 8.5h4" /></>),
+    banknote: (<><rect x="2" y="4.25" width="12" height="7.5" rx="1.25" /><circle cx="8" cy="8" r="1.6" /><path d="M4.5 6.25v3.5M11.5 6.25v3.5" /></>),
+    calculator: (<><rect x="3.5" y="2" width="9" height="12" rx="1.25" /><path d="M5.5 4.5h5" /><circle cx="6" cy="7.5" r="0.5" fill="currentColor" stroke="none" /><circle cx="8" cy="7.5" r="0.5" fill="currentColor" stroke="none" /><circle cx="10" cy="7.5" r="0.5" fill="currentColor" stroke="none" /><circle cx="6" cy="10" r="0.5" fill="currentColor" stroke="none" /><circle cx="8" cy="10" r="0.5" fill="currentColor" stroke="none" /><circle cx="10" cy="10" r="0.5" fill="currentColor" stroke="none" /></>),
+    tag: (<><path d="M2.6 8.4 8.3 2.7a1 1 0 0 1 .7-.3H13v4a1 1 0 0 1-.3.7l-5.7 5.7a1 1 0 0 1-1.4 0L2.6 9.8a1 1 0 0 1 0-1.4z" /><circle cx="10.4" cy="5.6" r="0.8" fill="currentColor" stroke="none" /></>),
+    ticket: (<><path d="M2.5 6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1 1.2 1.2 0 0 0 0 2.4 1.2 1.2 0 0 0 0 2.4 1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1 1.2 1.2 0 0 0 0-2.4 1.2 1.2 0 0 0 0-2.4z" /><path d="M6.5 5.5v5" strokeDasharray="1 1.3" /></>),
+    bot: (<><rect x="3.5" y="5.25" width="9" height="6.75" rx="1.75" /><path d="M8 3v2.25" /><circle cx="8" cy="2.6" r="0.6" fill="currentColor" stroke="none" /><circle cx="6.3" cy="8.4" r="0.7" fill="currentColor" stroke="none" /><circle cx="9.7" cy="8.4" r="0.7" fill="currentColor" stroke="none" /><path d="M6.5 10.2h3" /></>),
+    inbox: (<><path d="M2.75 9.5 4.2 3.75a1 1 0 0 1 1-.75h5.6a1 1 0 0 1 1 .75L13.25 9.5v2.75a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1z" /><path d="M2.75 9.5H6l1 1.5h2l1-1.5h3.25" /></>),
+    lock: (<><rect x="3.5" y="7" width="9" height="6.5" rx="1.25" /><path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" /><circle cx="8" cy="10" r="0.7" fill="currentColor" stroke="none" /></>),
+    scan: (<><path d="M2.75 5V3.75a1 1 0 0 1 1-1H5M11 2.75h1.25a1 1 0 0 1 1 1V5M13.25 11v1.25a1 1 0 0 1-1 1H11M5 13.25H3.75a1 1 0 0 1-1-1V11" /><path d="M5.25 5.5v5M7.5 5.5v5M9.75 5.5v5" /></>),
+    link: (<><path d="M6.6 9.4 9.4 6.6" /><path d="M7.2 4.6 8.4 3.4a2.3 2.3 0 0 1 3.2 3.2l-1.2 1.2" /><path d="M8.8 11.4 7.6 12.6a2.3 2.3 0 0 1-3.2-3.2l1.2-1.2" /></>),
   };
   return (
     <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
