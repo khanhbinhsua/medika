@@ -41,6 +41,8 @@ export function VoiceBot() {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [muted, setMuted] = useState(false);
+  // Máy không có giọng tiếng Việt → không đọc bằng giọng Anh, chỉ hiện nhắc.
+  const [noViVoice, setNoViVoice] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognitionAlt | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -86,36 +88,48 @@ export function VoiceBot() {
     );
   }
 
-  function speak(text: string) {
-    if (!ttsSupported || muted) return;
-    window.speechSynthesis.cancel();
+  function doSpeak(text: string, voice: SpeechSynthesisVoice) {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'vi-VN';
     u.rate = 1.02;
-    const vi = pickViVoice();
-    if (vi) {
-      // Có giọng Việt sẵn → đọc ngay.
-      u.voice = vi;
-      window.speechSynthesis.speak(u);
-      return;
-    }
-    // Giọng chưa nạp xong: chờ 'voiceschanged' (hoặc một nhịp) rồi thử lại.
-    // KHÔNG gán giọng tiếng Anh — để lang 'vi-VN' cho trình duyệt tự khớp giọng
-    // Việt (Chrome/Edge có giọng Việt online), tránh đọc sai ngữ âm.
+    u.voice = voice;
+    window.speechSynthesis.speak(u);
+  }
+
+  function speak(text: string) {
+    if (!ttsSupported || muted) return;
+    window.speechSynthesis.cancel();
+
+    // Trả 'spoke' nếu đã đọc bằng giọng Việt, 'none' nếu giọng đã nạp mà không
+    // có tiếng Việt, 'pending' nếu danh sách giọng chưa nạp xong.
+    const attempt = (): 'spoke' | 'none' | 'pending' => {
+      const live = window.speechSynthesis.getVoices();
+      if (live.length) voicesRef.current = live;
+      const vi = pickViVoice();
+      if (vi) {
+        setNoViVoice(false);
+        doSpeak(text, vi);
+        return 'spoke';
+      }
+      // Giọng đã nạp nhưng KHÔNG có tiếng Việt → không đọc bằng giọng Anh.
+      if (live.length) {
+        setNoViVoice(true);
+        return 'none';
+      }
+      return 'pending';
+    };
+
+    if (attempt() !== 'pending') return;
+
+    // Giọng chưa nạp: chờ 'voiceschanged' (hoặc một nhịp) rồi quyết định lại.
     let done = false;
-    const fire = () => {
+    const finish = () => {
       if (done) return;
       done = true;
-      const v = pickViVoice();
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
+      if (attempt() === 'pending') setNoViVoice(true);
     };
-    const onChange = () => {
-      voicesRef.current = window.speechSynthesis.getVoices();
-      fire();
-    };
-    window.speechSynthesis.addEventListener('voiceschanged', onChange, { once: true });
-    window.setTimeout(fire, 300);
+    window.speechSynthesis.addEventListener('voiceschanged', finish, { once: true });
+    window.setTimeout(finish, 400);
   }
 
   async function send(text: string) {
@@ -254,6 +268,17 @@ export function VoiceBot() {
             )}
           </div>
 
+          {/* Nhắc khi máy không có giọng tiếng Việt */}
+          {noViVoice && !muted && (
+            <div className="flex items-start gap-2 border-t border-rule bg-surface-sunk px-3 py-2 text-[11px] leading-snug text-ink-soft">
+              <IconInfo />
+              <span>
+                Máy chưa có giọng tiếng Việt nên bot chưa đọc được — bạn vẫn xem câu trả lời bằng chữ.
+                Cài giọng Việt trong Windows (Settings → Speech) hoặc mở bằng điện thoại để nghe.
+              </span>
+            </div>
+          )}
+
           {/* Soạn */}
           <form
             onSubmit={(e) => {
@@ -360,6 +385,15 @@ function IconMuted() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6" />
+    </svg>
+  );
+}
+function IconInfo() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-warn" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="7.75" r="0.6" fill="currentColor" stroke="none" />
     </svg>
   );
 }
