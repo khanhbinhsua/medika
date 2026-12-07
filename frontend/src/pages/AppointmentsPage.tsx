@@ -18,7 +18,7 @@ import type { Appointment, AppointmentStatus } from '../lib/clinical';
 import { fetchDoctors } from '../lib/booking';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Alert, Badge, Skeleton, Input, cx } from '../components/ui';
+import { Button, Alert, Badge, Skeleton, Input, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { NewAppointmentDialog } from '../components/NewAppointmentDialog';
 import { AppointmentsCalendar } from '../components/AppointmentsCalendar';
@@ -262,8 +262,8 @@ export function AppointmentsPage() {
           ))}
         </ul>
       ) : (
-        <div className="plate border-dashed p-12 text-center">
-          <p className="text-sm text-ink-soft">Không có lịch hẹn nào trong khoảng thời gian này.</p>
+        <div className="plate border-dashed">
+          <EmptyState title="Không có lịch hẹn nào trong khoảng thời gian này." />
         </div>
       )}
 

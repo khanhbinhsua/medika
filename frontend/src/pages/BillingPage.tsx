@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { fetchOrders, fetchReceivables, exportOrdersCsv, vnd, ORDER_STATUS_VI, ORDER_STATUS_TONE } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
-import { Alert, Badge, Button, Skeleton, Input, cx } from '../components/ui';
+import { Alert, Badge, Button, Skeleton, Input, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { OrderDialog } from '../components/OrderDialog';
 
@@ -93,7 +93,7 @@ export function BillingPage() {
             ))}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-ink-soft">Không có đơn phù hợp.</p>
+          <EmptyState title="Không có đơn phù hợp." />
         )}
       </section>
 

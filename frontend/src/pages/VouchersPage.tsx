@@ -7,7 +7,7 @@ import {
 } from '../lib/vouchers';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -66,7 +66,7 @@ export function VouchersPage() {
           </div>
         </section>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có voucher nào.</p>
+        <div className="plate"><EmptyState title="Chưa có voucher nào." hint="Tạo voucher để áp giảm giá khi lập đơn." /></div>
       )}
 
       {creating && <CreateDialog onClose={() => setCreating(false)} />}

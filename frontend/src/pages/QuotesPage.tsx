@@ -10,7 +10,7 @@ import { fetchCatalog, vnd } from '../lib/billing';
 import { fetchPatients } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -74,7 +74,7 @@ export function QuotesPage() {
             ))}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-ink-soft">Chưa có báo giá nào.</p>
+          <EmptyState title="Chưa có báo giá nào." hint="Tạo báo giá liệu trình rồi chuyển thành đơn khi khách đồng ý." />
         )}
       </section>
 
@@ -216,7 +216,7 @@ function QuoteDialog({ quoteId, onClose, onChanged }: { quoteId: string; onClose
                   </tbody>
                 </table>
               ) : (
-                <p className="py-6 text-center text-sm text-ink-soft">Chưa có hạng mục nào.</p>
+                <EmptyState title="Chưa có hạng mục nào." icon={null} className="py-6" />
               )}
               <div className="flex items-center justify-between border-t border-rule bg-surface-sunk px-3 py-2 text-sm">
                 <span className="field-label">Tổng báo giá</span>

@@ -13,7 +13,7 @@ import {
 import type { NotificationTemplate, NotificationKind } from '../lib/notifications';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -182,7 +182,7 @@ function HistoryTab() {
         </Field>
       </div>
       {patientId && rows.isLoading && <Skeleton className="h-32" />}
-      {patientId && rows.data?.length === 0 && <div className="plate p-8 text-center text-sm text-ink-soft">Chưa có thông báo nào.</div>}
+      {patientId && rows.data?.length === 0 && <div className="plate"><EmptyState title="Chưa có thông báo nào." /></div>}
       {rows.data && rows.data.length > 0 && (
         <div className="plate divide-y divide-rule">
           {rows.data.map((r) => (

@@ -15,7 +15,7 @@ import {
 import type { Anomaly, IntegrityResult } from '../lib/compliance';
 import { formatDateTime } from '../lib/clinical';
 import { getErrorMessage } from '../lib/api-client';
-import { Button, Alert, Badge, Skeleton, cx } from '../components/ui';
+import { Button, Alert, Badge, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 type Tab = 'overview' | 'anomalies' | 'activity' | 'phi';
@@ -337,9 +337,7 @@ function ActivityTab() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-3 py-16 text-center text-sm text-ink-soft">
-                    Không có bản ghi nào.
-                  </td>
+                  <td colSpan={5} className="px-3"><EmptyState title="Không có bản ghi nào." /></td>
                 </tr>
               )}
             </tbody>
@@ -414,9 +412,7 @@ function PhiTab() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-3 py-16 text-center text-sm text-ink-soft">
-                    Chưa có lượt truy cập nào được ghi nhận.
-                  </td>
+                  <td colSpan={5} className="px-3"><EmptyState title="Chưa có lượt truy cập nào được ghi nhận." /></td>
                 </tr>
               )}
             </tbody>

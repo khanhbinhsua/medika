@@ -19,7 +19,7 @@ import {
 import type { SegmentCriteria, Campaign } from '../lib/marketing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -90,7 +90,7 @@ function SegmentsTab() {
         </div>
       )}
       {segments.isLoading && <Skeleton className="h-32" />}
-      {segments.data?.length === 0 && <div className="plate p-8 text-center text-sm text-ink-soft">Chưa có nhóm khách hàng nào.</div>}
+      {segments.data?.length === 0 && <div className="plate"><EmptyState title="Chưa có nhóm khách hàng nào." /></div>}
       {segments.data?.map((s) => (
         <div key={s.id} className="plate flex flex-wrap items-center justify-between gap-2 p-4">
           <div className="min-w-0">
@@ -223,7 +223,7 @@ function CampaignsTab() {
         </div>
       )}
       {campaigns.isLoading && <Skeleton className="h-32" />}
-      {campaigns.data?.length === 0 && <div className="plate p-8 text-center text-sm text-ink-soft">Chưa có chiến dịch nào.</div>}
+      {campaigns.data?.length === 0 && <div className="plate"><EmptyState title="Chưa có chiến dịch nào." /></div>}
       {campaigns.data?.map((c) => <CampaignCard key={c.id} campaign={c} />)}
       {showCreate && <CreateCampaignDialog onClose={() => setShowCreate(false)} />}
     </div>

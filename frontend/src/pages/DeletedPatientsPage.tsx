@@ -3,7 +3,7 @@ import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-quer
 import { fetchDeletedPatients } from '../lib/patients';
 import type { DeletedPatient } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
-import { Button, Alert, Badge, Skeleton } from '../components/ui';
+import { Button, Alert, Badge, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { PurgePatientDialog } from '../components/PurgePatientDialog';
 
@@ -75,9 +75,7 @@ export function DeletedPatientsPage() {
                 data.data.map((p) => <Row key={p.id} patient={p} onPurgeClick={() => setPurging(p)} />)
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-3 py-16 text-center text-sm text-ink-soft">
-                    Không có hồ sơ nào đã xoá.
-                  </td>
+                  <td colSpan={5} className="px-3"><EmptyState title="Không có hồ sơ nào đã xoá." /></td>
                 </tr>
               )}
             </tbody>

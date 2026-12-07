@@ -9,7 +9,7 @@ import {
 import { fetchPatients, fullName } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Button, Input, MoneyInput, Skeleton, cx } from '../components/ui';
+import { Alert, Button, Input, MoneyInput, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 interface CartLine { key: string; kind: 'service' | 'package'; refId: string; name: string; unitPrice: number; qty: number }
@@ -126,7 +126,7 @@ export function PosPage() {
                 </button>
               ))}
               {services.length === 0 && packages.length === 0 && (
-                <p className="col-span-full py-8 text-center text-sm text-ink-soft">Không có mục phù hợp.</p>
+                <EmptyState title="Không có mục phù hợp." icon={null} className="col-span-full" />
               )}
             </div>
           )}
@@ -140,7 +140,7 @@ export function PosPage() {
 
           <div className="flex-1 overflow-y-auto p-3">
             {cart.length === 0 ? (
-              <p className="py-10 text-center text-sm text-ink-soft">Giỏ trống — bấm dịch vụ bên trái để thêm.</p>
+              <EmptyState title="Giỏ trống" hint="Bấm dịch vụ bên trái để thêm." />
             ) : (
               <ul className="space-y-2">
                 {cart.map((l) => (

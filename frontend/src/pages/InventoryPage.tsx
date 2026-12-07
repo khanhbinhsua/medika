@@ -11,7 +11,7 @@ import {
 import { vnd } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -87,7 +87,7 @@ export function InventoryPage() {
               </div>
             </section>
           ) : (
-            <p className="py-10 text-center text-sm text-ink-soft">{q ? 'Không tìm thấy vật tư phù hợp.' : 'Chưa có vật tư nào.'}</p>
+            <EmptyState title={q ? 'Không tìm thấy vật tư phù hợp.' : 'Chưa có vật tư nào.'} hint={q ? 'Thử từ khoá khác.' : undefined} />
           )}
         </>
       ) : view === 'requests' ? (
@@ -262,7 +262,7 @@ function ItemDialog({ id, canManage, onClose }: { id: string; canManage: boolean
             <div>
               <div className="field-label mb-1">Lịch sử kho</div>
               {i.movements.length === 0 ? (
-                <p className="py-4 text-center text-sm text-ink-soft">Chưa có giao dịch.</p>
+                <EmptyState title="Chưa có giao dịch." icon={null} className="py-4" />
               ) : (
                 <div className="divide-y divide-rule rounded-lg border border-rule">
                   {i.movements.map((m) => (
@@ -470,7 +470,7 @@ function PurchaseRequestsView({ canManage }: { canManage: boolean }) {
           ))}
         </ul>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có phiếu yêu cầu mua nào.</p>
+        <EmptyState title="Chưa có phiếu yêu cầu mua nào." />
       )}
 
       {creating && <CreateRequestDialog onClose={() => setCreating(false)} onSaved={() => { setCreating(false); invalidate(); }} />}
@@ -599,7 +599,7 @@ function ReportView() {
           </table>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có vật tư nào để báo cáo.</p>
+        <EmptyState title="Chưa có vật tư nào để báo cáo." />
       )}
     </section>
   );

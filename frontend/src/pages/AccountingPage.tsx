@@ -21,7 +21,7 @@ import {
 import type { Supplier, SupplierInvoice, CashDirection } from '../lib/accounting';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Alert, Badge, Skeleton, Input, Field, MoneyInput, cx } from '../components/ui';
+import { Button, Alert, Badge, Skeleton, Input, Field, MoneyInput, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -164,9 +164,7 @@ function CashTab({ manage }: { manage: boolean }) {
           ))}
         </ul>
       ) : (
-        <div className="plate border-dashed p-10 text-center text-sm text-ink-soft">
-          Chưa có giao dịch quỹ trong kỳ này.
-        </div>
+        <div className="plate border-dashed"><EmptyState title="Chưa có giao dịch quỹ trong kỳ này." /></div>
       )}
 
       {adding && (
@@ -337,7 +335,7 @@ function SuppliersTab({ manage }: { manage: boolean }) {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-soft">Chưa có nhà cung cấp.</p>
+            <EmptyState title="Chưa có nhà cung cấp." icon={null} className="py-6" />
           )}
         </div>
       </section>
@@ -387,7 +385,7 @@ function SuppliersTab({ manage }: { manage: boolean }) {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-soft">Chưa có khoản phải trả.</p>
+            <EmptyState title="Chưa có khoản phải trả." icon={null} className="py-6" />
           )}
         </div>
       </section>

@@ -9,7 +9,7 @@ import {
 import { fetchPatients, fullName } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -85,7 +85,7 @@ export function InboxPage() {
               ))}
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-ink-soft">Chưa có hội thoại nào.</p>
+            <EmptyState title="Chưa có hội thoại nào." />
           )}
         </section>
 
@@ -199,7 +199,7 @@ function Thread({ id, canManage, onChanged }: { id: string; canManage: boolean; 
 
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {t.messages.length === 0 ? (
-          <p className="py-6 text-center text-sm text-ink-soft">Chưa có tin nhắn.</p>
+          <EmptyState title="Chưa có tin nhắn." icon={null} className="py-6" />
         ) : t.messages.map((m) => <MessageRow key={m.id} m={m} />)}
       </div>
 

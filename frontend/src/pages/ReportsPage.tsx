@@ -16,7 +16,7 @@ import { sourceLabel } from '../lib/patients';
 import { Donut, TrendLine } from '../components/charts';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Alert, Skeleton, cx } from '../components/ui';
+import { Button, Alert, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 const RANGES = [
@@ -265,7 +265,7 @@ function MarketingSourceSection({ range }: { range: { from: string; to: string }
           </div>
         </div>
       ) : (
-        <p className="py-6 text-center text-sm text-ink-soft">Chưa có dữ liệu nguồn khách trong khoảng này.</p>
+        <EmptyState title="Chưa có dữ liệu nguồn khách trong khoảng này." icon={null} className="py-6" />
       )}
     </section>
   );
@@ -290,7 +290,7 @@ function StatusSection({ range }: { range: { from: string; to: string } }) {
         ) : data && data.length > 0 ? (
           <StatusBars data={data} />
         ) : (
-          <p className="py-6 text-center text-sm text-ink-soft">Không có lịch hẹn trong khoảng này.</p>
+          <EmptyState title="Không có lịch hẹn trong khoảng này." icon={null} className="py-6" />
         )}
       </div>
     </section>
@@ -339,7 +339,7 @@ function TimelineSection({ range }: { range: { from: string; to: string } }) {
             secondaryLabel="Hoàn thành"
           />
         ) : (
-          <p className="py-6 text-center text-sm text-ink-soft">Không có lịch hẹn trong khoảng này.</p>
+          <EmptyState title="Không có lịch hẹn trong khoảng này." icon={null} className="py-6" />
         )}
       </div>
     </section>

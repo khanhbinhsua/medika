@@ -161,3 +161,57 @@ export function DataPlate({ label, value, mono = true }: { label: string; value:
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cx('shimmer rounded-md', className)} />;
 }
+
+/** Nhiều dòng skeleton — trạng thái tải danh sách thống nhất toàn app. */
+export function LoadingRows({ rows = 4, className }: { rows?: number; className?: string }) {
+  return (
+    <div className={cx('space-y-2 p-4', className)}>
+      {Array.from({ length: rows }).map((_, i) => (
+        <Skeleton key={i} className="h-5 w-full" />
+      ))}
+    </div>
+  );
+}
+
+// ── Empty state ───────────────────────────────────────────────────────
+
+/** Biểu tượng "khay rỗng" mặc định — nét mảnh hợp ngôn ngữ khí cụ. */
+function EmptyGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8.5 6.2 4.5h11.6L20 8.5M4 8.5v9A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5v-9M4 8.5h5l1.2 2h3.6l1.2-2h5" />
+    </svg>
+  );
+}
+
+/**
+ * Trạng thái rỗng dùng chung: icon + tiêu đề + gợi ý + hành động (tuỳ chọn).
+ * Thay cho các dòng "<p>Chưa có…</p>" rải rác để mọi danh sách rỗng trông đồng nhất.
+ * Truyền icon={null} để bỏ icon (empty inline nhỏ).
+ */
+export function EmptyState({
+  title,
+  hint,
+  icon,
+  action,
+  className,
+}: {
+  title: string;
+  hint?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
+      {icon !== null && (
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface-sunk text-ink-faint">
+          {icon ?? <EmptyGlyph />}
+        </div>
+      )}
+      <p className="text-sm font-medium text-ink-soft">{title}</p>
+      {hint ? <p className="mt-1 max-w-xs text-xs text-ink-faint">{hint}</p> : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}

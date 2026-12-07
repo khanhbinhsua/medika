@@ -7,7 +7,7 @@ import {
 } from '../lib/chatbot';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -68,7 +68,7 @@ export function ChatbotPage() {
             ))}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-ink-soft">Chưa có câu hỏi nào. Thêm để bot biết cách trả lời.</p>
+          <EmptyState title="Chưa có câu hỏi nào." hint="Thêm để bot biết cách trả lời." />
         )}
       </section>
 

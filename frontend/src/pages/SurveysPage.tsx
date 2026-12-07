@@ -17,7 +17,7 @@ import {
 import type { Survey, SurveyType, SurveyStatus, SurveyQuestion } from '../lib/surveys';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 import { SurveyFormRenderer } from '../components/SurveyFormRenderer';
@@ -39,7 +39,7 @@ export function SurveysPage() {
       />
       {surveys.isLoading && <Skeleton className="h-40" />}
       {surveys.isError && <Alert>{getErrorMessage(surveys.error)}</Alert>}
-      {surveys.data?.length === 0 && <div className="plate p-8 text-center text-sm text-ink-soft">Chưa có khảo sát nào.</div>}
+      {surveys.data?.length === 0 && <div className="plate"><EmptyState title="Chưa có khảo sát nào." /></div>}
       <div className="space-y-4">
         {surveys.data?.map((s) => <SurveyCard key={s.id} survey={s} />)}
       </div>
@@ -138,7 +138,7 @@ function PreviewModal({
     <DialogShell eyebrow="Xem trước (như bệnh nhân thấy)" title={name} onClose={onClose} maxWidth="max-w-lg">
       <div className="p-5">
         {questions.length === 0 ? (
-          <div className="text-sm text-ink-soft">Khảo sát chưa có câu hỏi.</div>
+          <EmptyState title="Khảo sát chưa có câu hỏi." icon={null} className="py-6" />
         ) : (
           <SurveyFormRenderer questions={questions} type={type} answers={{}} onChange={() => {}} disabled />
         )}

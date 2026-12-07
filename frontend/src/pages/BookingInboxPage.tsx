@@ -10,7 +10,7 @@ import {
 } from '../lib/booking';
 import type { BookingRequest } from '../lib/booking';
 import { getErrorMessage } from '../lib/api-client';
-import { Button, Field, Input, Alert, Badge, Skeleton } from '../components/ui';
+import { Button, Field, Input, Alert, Badge, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -27,7 +27,7 @@ export function BookingInboxPage() {
       {q.isLoading && <Skeleton className="h-40" />}
       {q.isError && <Alert>{getErrorMessage(q.error)}</Alert>}
       {q.data && q.data.length === 0 && (
-        <div className="plate border-dashed p-10 text-center text-sm text-ink-soft">Không có yêu cầu nào đang chờ.</div>
+        <div className="plate border-dashed"><EmptyState title="Không có yêu cầu nào đang chờ." /></div>
       )}
       <div className="space-y-2">
         {q.data?.map((b) => <BookingCard key={b.id} booking={b} onConfirm={() => setConfirming(b)} />)}

@@ -17,7 +17,7 @@ import {
 import type { TreatmentPlan, TreatmentPlanStatus } from '../lib/treatment';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput } from '../components/ui';
+import { Button, Field, Alert, Badge, Skeleton, Input, MoneyInput, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { NewTreatmentPlanDialog } from '../components/NewTreatmentPlanDialog';
 
@@ -72,13 +72,13 @@ export function TreatmentPlansPage() {
       </div>
 
       {!patientId && (
-        <div className="plate p-8 text-center text-sm text-ink-soft">Chọn một bệnh nhân để xem danh sách phác đồ điều trị.</div>
+        <div className="plate"><EmptyState title="Chọn một bệnh nhân để xem danh sách phác đồ điều trị." /></div>
       )}
 
       {patientId && plans.isLoading && <Skeleton className="h-40" />}
       {plans.isError && <Alert>{getErrorMessage(plans.error)}</Alert>}
       {patientId && plans.data?.length === 0 && (
-        <div className="plate p-8 text-center text-sm text-ink-soft">Bệnh nhân này chưa có phác đồ nào.</div>
+        <div className="plate"><EmptyState title="Bệnh nhân này chưa có phác đồ nào." /></div>
       )}
 
       <div className="space-y-4">
@@ -262,7 +262,7 @@ function PlanCard({ plan, onChange }: { plan: TreatmentPlan; onChange: () => voi
           {showHistory && (
             <div className="rounded-lg border border-rule bg-surface-sunk p-3 text-xs">
               {history.isLoading && <Skeleton className="h-16" />}
-              {history.data?.length === 0 && <div className="text-ink-soft">Chưa có lịch sử.</div>}
+              {history.data?.length === 0 && <EmptyState title="Chưa có lịch sử." icon={null} className="py-6" />}
               <ul className="space-y-1">
                 {history.data?.map((h, i) => (
                   <li key={i} className="flex justify-between gap-3">

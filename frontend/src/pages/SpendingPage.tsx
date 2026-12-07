@@ -12,7 +12,7 @@ import {
 } from '../lib/spending';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Alert, Badge, Skeleton, cx } from '../components/ui';
+import { Button, Alert, Badge, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('vi-VN') : '—');
@@ -141,7 +141,7 @@ export function SpendingPage() {
             </table>
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-ink-soft">Chưa có dữ liệu chi tiêu.</p>
+          <EmptyState title="Chưa có dữ liệu chi tiêu." />
         )}
       </section>
     </div>

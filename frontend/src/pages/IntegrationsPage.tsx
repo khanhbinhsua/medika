@@ -7,7 +7,7 @@ import {
 } from '../lib/integrations';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 export function IntegrationsPage() {
@@ -68,7 +68,7 @@ export function IntegrationsPage() {
             ))}
           </div>
         ) : (
-          <p className="py-8 text-center text-sm text-ink-soft">Chưa có nhật ký đồng bộ.</p>
+          <EmptyState title="Chưa có nhật ký đồng bộ." />
         )}
       </section>
     </div>

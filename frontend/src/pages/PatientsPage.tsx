@@ -5,7 +5,7 @@ import { fetchPatients, fullName, ageFrom, formatDate, GENDER_LABELS, STATUS_LAB
 import type { Patient } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Button, Input, Alert, Badge, Skeleton } from '../components/ui';
+import { Button, Input, Alert, Badge, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { NewPatientDialog } from '../components/NewPatientDialog';
 
@@ -120,10 +120,11 @@ export function PatientsPage() {
                 data.data.map((p) => <Row key={p.id} patient={p} />)
               ) : (
                 <tr>
-                  <td colSpan={7} className="px-3 py-16 text-center">
-                    <p className="text-sm text-ink-soft">
-                      {query ? 'Không tìm thấy hồ sơ nào khớp.' : 'Chưa có hồ sơ bệnh nhân nào.'}
-                    </p>
+                  <td colSpan={7} className="px-3">
+                    <EmptyState
+                      title={query ? 'Không tìm thấy hồ sơ nào khớp.' : 'Chưa có hồ sơ bệnh nhân nào.'}
+                      hint={query ? 'Thử từ khoá khác hoặc xoá bộ lọc.' : undefined}
+                    />
                   </td>
                 </tr>
               )}

@@ -10,7 +10,7 @@ import {
 import { vnd } from '../lib/billing';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, MoneyInput, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -81,7 +81,7 @@ function KpiView() {
           </table>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có đơn nào gắn nhân viên phụ trách trong kỳ.</p>
+        <EmptyState title="Chưa có đơn nào gắn nhân viên phụ trách trong kỳ." />
       )}
     </section>
   );
@@ -146,7 +146,7 @@ function ReferralView() {
               </div>
             ))}
           </div>
-        ) : <p className="py-6 text-center text-sm text-ink-soft">Chưa có CTV nào.</p>}
+        ) : <EmptyState title="Chưa có CTV nào." icon={null} className="py-6" />}
       </div>
     </section>
   );
@@ -226,7 +226,7 @@ function EntriesView({ canManage }: { canManage: boolean }) {
           </table>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có khoản hoa hồng nào trong kỳ.</p>
+        <EmptyState title="Chưa có khoản hoa hồng nào trong kỳ." />
       )}
     </section>
   );
@@ -279,7 +279,7 @@ function ReportView() {
           </table>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có dữ liệu hoa hồng trong kỳ.</p>
+        <EmptyState title="Chưa có dữ liệu hoa hồng trong kỳ." />
       )}
     </section>
   );

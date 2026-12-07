@@ -8,7 +8,7 @@ import {
 import { fetchPatients, fullName } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -49,7 +49,7 @@ export function ZaloInboxPage() {
               ))}
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-ink-soft">Chưa có hội thoại nào.</p>
+            <EmptyState title="Chưa có hội thoại nào." />
           )}
         </section>
 
@@ -122,7 +122,7 @@ function Thread({ id, canManage, onChanged }: { id: string; canManage: boolean; 
 
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {c.messages.length === 0 ? (
-          <p className="py-6 text-center text-sm text-ink-soft">Chưa có tin nhắn.</p>
+          <EmptyState title="Chưa có tin nhắn." icon={null} className="py-6" />
         ) : c.messages.map((m) => (
           <div key={m.id} className={cx('flex', m.direction === 'out' ? 'justify-end' : 'justify-start')}>
             <div className={cx('max-w-[75%] rounded-lg px-3 py-1.5 text-sm', m.direction === 'out' ? 'bg-accent text-white' : 'bg-surface-sunk text-ink')}>

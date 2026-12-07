@@ -12,7 +12,7 @@ import {
 import type { Branch } from '../lib/branches';
 import { listUsers } from '../lib/users';
 import { getErrorMessage } from '../lib/api-client';
-import { Button, Field, Input, Alert, Badge, Skeleton } from '../components/ui';
+import { Button, Field, Input, Alert, Badge, Skeleton, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -98,7 +98,7 @@ function BranchStaff({ branchId }: { branchId: string }) {
       {assigned.isLoading ? (
         <Skeleton className="h-12" />
       ) : (assigned.data ?? []).length === 0 ? (
-        <p className="text-sm text-ink-soft">Chưa có nhân viên nào ở chi nhánh này.</p>
+        <EmptyState title="Chưa có nhân viên nào ở chi nhánh này." icon={null} className="py-6" />
       ) : (
         <div className="flex flex-wrap gap-2">
           {assigned.data!.map((u) => (

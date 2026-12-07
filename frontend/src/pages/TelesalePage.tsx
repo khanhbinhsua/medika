@@ -9,7 +9,7 @@ import {
 import { fetchPatients, fullName } from '../lib/patients';
 import { getErrorMessage } from '../lib/api-client';
 import { useAuthStore } from '../stores/auth.store';
-import { Alert, Badge, Button, Field, Input, Skeleton, cx } from '../components/ui';
+import { Alert, Badge, Button, Field, Input, Skeleton, EmptyState, cx } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { DialogShell } from '../components/DialogShell';
 
@@ -79,7 +79,7 @@ function MyTasksView({ canManage }: { canManage: boolean }) {
 
   if (tasks.isError) return <Alert>{getErrorMessage(tasks.error)}</Alert>;
   if (tasks.isPending) return <Skeleton className="h-48 w-full" />;
-  if ((tasks.data ?? []).length === 0) return <p className="py-10 text-center text-sm text-ink-soft">Bạn chưa được giao đầu việc gọi nào.</p>;
+  if ((tasks.data ?? []).length === 0) return <EmptyState title="Bạn chưa được giao đầu việc gọi nào." />;
 
   return (
     <section className="space-y-4">
@@ -154,7 +154,7 @@ function CampaignsView({ canManage }: { canManage: boolean }) {
           })}
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-ink-soft">Chưa có chiến dịch nào.</p>
+        <EmptyState title="Chưa có chiến dịch nào." hint="Tạo chiến dịch telesale để phân công gọi khách." />
       )}
       {creating && <CreateCampaignDialog onClose={() => setCreating(false)} />}
       {openId && <CampaignDialog campaign={openId} canManage={canManage} onClose={() => setOpenId(null)} />}
@@ -224,7 +224,7 @@ function CampaignDialog({ campaign, canManage, onClose }: { campaign: Campaign; 
         )}
         {tasks.isPending ? <Skeleton className="h-40" /> : tasks.data && tasks.data.length > 0 ? (
           <div className="divide-y divide-rule rounded-lg border border-rule">{tasks.data.map((t) => <TaskRow key={t.id} t={t} canManage={canManage} onCall={setCalling} />)}</div>
-        ) : <p className="py-6 text-center text-sm text-ink-soft">Chưa có khách trong chiến dịch.</p>}
+        ) : <EmptyState title="Chưa có khách trong chiến dịch." icon={null} className="py-6" />}
         {canManage && (
           <div className="flex justify-end border-t border-rule pt-3">
             <Button variant="ghost" className="h-8 px-3 text-xs" loading={close.isPending} onClick={() => close.mutate()}>{campaign.status === 'active' ? 'Đóng chiến dịch' : 'Mở lại'}</Button>
