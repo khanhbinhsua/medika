@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { fetchPublicBranches, fetchSlots, submitBooking } from '../lib/booking';
 import { getErrorMessage } from '../lib/api-client';
 import { Button, Field, Input, Alert, Skeleton, cx } from '../components/ui';
+import { VoiceBot } from '../components/VoiceBot';
 
 // Font display kiểu editorial — dùng stack serif hệ thống, không thêm phụ thuộc / không gọi font bên thứ ba.
 const DISPLAY = 'ui-serif, Georgia, "Times New Roman", serif';
@@ -263,6 +264,8 @@ export function PublicBookingPage() {
       </div>
 
       <p className="relative mt-6 text-center text-xs text-ink-faint">Đặt lịch trực tuyến · phản hồi trong giờ làm việc</p>
+
+      <VoiceBot />
     </div>
   );
 }

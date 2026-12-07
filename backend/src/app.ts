@@ -43,7 +43,7 @@ import { telesaleRouter } from './modules/telesale/telesale.routes.js';
 import { zaloRouter, zaloWebhookRouter } from './modules/zalo/zalo.routes.js';
 import { inboxRouter, inboxWebhookRouter } from './modules/inbox/inbox.routes.js';
 import { integrationRouter } from './modules/integration/integration.routes.js';
-import { chatbotRouter } from './modules/chatbot/chatbot.routes.js';
+import { chatbotRouter, chatbotPublicRouter } from './modules/chatbot/chatbot.routes.js';
 import { careAutomationRouter } from './modules/care-automation/care-automation.routes.js';
 import { accountingRouter } from './modules/accounting/accounting.routes.js';
 import { securityRouter } from './modules/security/security.routes.js';
@@ -132,6 +132,7 @@ export function createApp() {
   // Trả lời khảo sát công khai (không đăng nhập) — mount trước router staff.
   app.use('/api/public/surveys', surveyPublicRouter);
   app.use('/api/public/booking', bookingPublicRouter);
+  app.use('/api/public/chatbot', chatbotPublicRouter);
   app.use('/api/surveys', surveyRouter);
   app.use('/api/spending', spendingRouter);
   app.use('/api/conditions', conditionsRouter);

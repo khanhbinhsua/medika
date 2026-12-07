@@ -23,6 +23,14 @@ export async function testReply(req: Request, res: Response) {
   noStore(res);
   res.json(await service.previewReply(text));
 }
+
+/** Công khai: khách trên trang đặt lịch hỏi bot. Không đăng nhập, không trả về gì nhạy cảm. */
+export async function publicAsk(req: Request, res: Response) {
+  const { text } = testReplySchema.parse(req.body);
+  noStore(res);
+  const { reply, source } = await service.previewReply(text);
+  res.json({ reply, source });
+}
 export async function listFaqs(_req: Request, res: Response) {
   noStore(res);
   res.json(await service.listFaqs());
