@@ -44,6 +44,7 @@ export function VoiceBot() {
 
   const recognitionRef = useRef<SpeechRecognitionAlt | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   const speechSupported = useMemo(() => getRecognitionCtor() !== null, []);
   const ttsSupported = useMemo(() => typeof window !== 'undefined' && 'speechSynthesis' in window, []);
@@ -62,15 +63,59 @@ export function VoiceBot() {
     }
   }, [open, ttsSupported]);
 
+  // Nạp danh sách giọng đọc. getVoices() thường rỗng ở lần gọi đầu vì trình
+  // duyệt nạp bất đồng bộ → phải lắng nghe 'voiceschanged', nếu không sẽ không
+  // tìm thấy giọng tiếng Việt và máy đọc tiếng Việt bằng giọng tiếng Anh.
+  useEffect(() => {
+    if (!ttsSupported) return;
+    const load = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    load();
+    window.speechSynthesis.addEventListener('voiceschanged', load);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', load);
+  }, [ttsSupported]);
+
+  /** Tìm giọng tiếng Việt trong danh sách đã nạp (ưu tiên lang 'vi'). */
+  function pickViVoice(): SpeechSynthesisVoice | null {
+    const voices = voicesRef.current.length ? voicesRef.current : window.speechSynthesis.getVoices();
+    return (
+      voices.find((v) => v.lang?.toLowerCase().startsWith('vi')) ??
+      voices.find((v) => /vietnam|việt|viet/i.test(v.name)) ??
+      null
+    );
+  }
+
   function speak(text: string) {
     if (!ttsSupported || muted) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'vi-VN';
-    const vi = window.speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('vi'));
-    if (vi) u.voice = vi;
     u.rate = 1.02;
-    window.speechSynthesis.speak(u);
+    const vi = pickViVoice();
+    if (vi) {
+      // Có giọng Việt sẵn → đọc ngay.
+      u.voice = vi;
+      window.speechSynthesis.speak(u);
+      return;
+    }
+    // Giọng chưa nạp xong: chờ 'voiceschanged' (hoặc một nhịp) rồi thử lại.
+    // KHÔNG gán giọng tiếng Anh — để lang 'vi-VN' cho trình duyệt tự khớp giọng
+    // Việt (Chrome/Edge có giọng Việt online), tránh đọc sai ngữ âm.
+    let done = false;
+    const fire = () => {
+      if (done) return;
+      done = true;
+      const v = pickViVoice();
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    };
+    const onChange = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+      fire();
+    };
+    window.speechSynthesis.addEventListener('voiceschanged', onChange, { once: true });
+    window.setTimeout(fire, 300);
   }
 
   async function send(text: string) {
