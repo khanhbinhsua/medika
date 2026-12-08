@@ -5,6 +5,11 @@ import { fetchPublicBranches, fetchSlots, submitBooking } from '../lib/booking';
 import { getErrorMessage } from '../lib/api-client';
 import { Button, Field, Input, Alert, Skeleton, cx } from '../components/ui';
 import { VoiceBot } from '../components/VoiceBot';
+import { ConvAIBot } from '../components/ConvAIBot';
+
+// Nếu đã cấu hình agent ElevenLabs → dùng trợ lý giọng nói server (giọng Việt
+// thật, mọi máy nghe được). Chưa cấu hình → dùng bot Web Speech miễn phí.
+const CONVAI_AGENT_ID = import.meta.env.VITE_ELEVENLABS_AGENT_ID?.trim();
 
 // Font display kiểu editorial — dùng stack serif hệ thống, không thêm phụ thuộc / không gọi font bên thứ ba.
 const DISPLAY = 'ui-serif, Georgia, "Times New Roman", serif';
@@ -265,7 +270,7 @@ export function PublicBookingPage() {
 
       <p className="relative mt-6 text-center text-xs text-ink-faint">Đặt lịch trực tuyến · phản hồi trong giờ làm việc</p>
 
-      <VoiceBot />
+      {CONVAI_AGENT_ID ? <ConvAIBot agentId={CONVAI_AGENT_ID} /> : <VoiceBot />}
     </div>
   );
 }
