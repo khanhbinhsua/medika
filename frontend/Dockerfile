@@ -8,6 +8,10 @@ RUN npm ci
 COPY . .
 # Gọi API cùng origin qua nginx proxy (/api) — không hardcode host backend.
 ENV VITE_API_BASE_URL=/api
+# Agent-id ElevenLabs (CÔNG KHAI, nhúng ở client) — Vite "nướng" vào lúc build.
+# Rỗng => trang /dat-lich rơi về VoiceBot trình duyệt. Truyền qua build arg.
+ARG VITE_ELEVENLABS_AGENT_ID=
+ENV VITE_ELEVENLABS_AGENT_ID=$VITE_ELEVENLABS_AGENT_ID
 RUN npm run build
 
 # ── Stage 2: phục vụ bằng nginx ─────────────────────────────────────────

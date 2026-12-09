@@ -36,6 +36,8 @@ Stack: Postgres + Vault (KEK) + MinIO (S3) + backend + frontend, chạy bằng D
    # chờ vault/init/init.txt xuất hiện → lấy root token điền vào .env (xem .env.vps.example)
    ```
 5. **Dựng toàn stack**: `docker compose up -d --build` (migrate chạy tự động trước backend).
+   - Trợ lý ảo ElevenLabs ở `/dat-lich`: đặt `VITE_ELEVENLABS_AGENT_ID` trong `.env` **trước khi
+     build** (Vite nướng vào lúc build). Đổi giá trị sau này phải `docker compose build frontend` lại.
 6. **nginx + TLS**: copy `nginx/crm.dkglink.com.conf` vào `/etc/nginx/sites-available/`, symlink sang
    `sites-enabled/`, `nginx -t` → `systemctl reload nginx`, rồi
    `certbot --nginx -d crm.dkglink.com --redirect`.

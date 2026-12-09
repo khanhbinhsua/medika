@@ -129,6 +129,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Agent-id ElevenLabs (công khai) cho trợ lý ảo ở /dat-lich. Lấy từ .env.
+        VITE_ELEVENLABS_AGENT_ID: ${VITE_ELEVENLABS_AGENT_ID:-}
     restart: unless-stopped
     ports:
       - '127.0.0.1:8090:8080'
