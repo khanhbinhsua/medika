@@ -1,0 +1,141 @@
+# Stack tự host cho VPS — bản production: secret mạnh (qua .env), frontend chỉ
+# bind 127.0.0.1 (nginx host làm reverse proxy + TLS), CORS theo domain thật.
+# Vault vẫn dev-mode (hardening để pass sau) nhưng root token mạnh.
+name: crm-dk-vps
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm_app
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: crm_dk
+    volumes:
+      - vps_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U crm_app -d crm_dk']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vault:
+    image: hashicorp/vault:1.20
+    restart: unless-stopped
+    cap_add: [IPC_LOCK]
+    # Image tự thêm '-config=/vault/config' (đọc cả thư mục) -> KHÔNG tự truyền
+    # -config nữa, nếu không file bị load 2 lần => 2 listener trùng cổng.
+    command: ['server']
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    volumes:
+      - ./vault/config:/vault/config:ro
+      - ./vault/init:/vault/init
+      - vps_vaultdata:/vault/file
+    healthcheck:
+      # 'vault status' thoát 0 chỉ khi đã unseal -> backend chờ tới lúc đó.
+      test: ['CMD', 'vault', 'status']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  vault-unseal:
+    image: hashicorp/vault:1.20
+    restart: unless-stopped
+    depends_on:
+      vault:
+        condition: service_started
+    environment:
+      VAULT_ADDR: http://vault:8200
+    volumes:
+      - ./vault/init:/vault/init
+    entrypoint: ['sh', '/vault/init/unseal.sh']
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    volumes:
+      - vps_minio:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 ${MINIO_USER} ${MINIO_PASSWORD}
+        mc mb --ignore-existing local/crm-dk-documents
+        echo "MinIO bucket ready"
+    restart: 'no'
+
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://crm_app:${PG_PASSWORD}@db:5432/crm_dk
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '4100'
+      DATABASE_URL: postgresql://crm_app:${PG_PASSWORD}@db:5432/crm_dk
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      SEARCH_HMAC_KEY: ${SEARCH_HMAC_KEY}
+      KEK_PROVIDER: vault
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      VAULT_TRANSIT_KEY: crm-dk-kek
+      STORAGE_PROVIDER: s3
+      STORAGE_S3_BUCKET: crm-dk-documents
+      STORAGE_S3_ENDPOINT: http://minio:9000
+      STORAGE_S3_FORCE_PATH_STYLE: 'true'
+      STORAGE_S3_ACCESS_KEY_ID: ${MINIO_USER}
+      STORAGE_S3_SECRET_ACCESS_KEY: ${MINIO_PASSWORD}
+      CORS_ORIGINS: https://crm.dkglink.com
+      CONVAI_WEBHOOK_SECRET: ${CONVAI_WEBHOOK_SECRET}
+      NOTIFY_WEBHOOK_SECRET: ${NOTIFY_WEBHOOK_SECRET}
+      DKLINK_WEBHOOK_SECRET: ${DKLINK_WEBHOOK_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8090:8080'
+    depends_on:
+      - backend
+
+volumes:
+  vps_pgdata:
+  vps_minio:
+  vps_vaultdata:
