@@ -51,6 +51,7 @@ function BookingCard({ booking, onConfirm }: { booking: BookingRequest; onConfir
           <span className="font-semibold tracking-tight">{booking.fullName}</span>
           <span className="tabular text-sm text-ink-soft">{booking.phone}</span>
           <Badge tone="neutral">{booking.branchName}</Badge>
+          {booking.source === 'convai' && <Badge tone="accent">Trợ lý ảo</Badge>}
         </div>
         <div className="tabular mt-0.5 text-sm text-ink-soft">{fmt(booking.requestedStart)}</div>
         {booking.note && <div className="mt-0.5 text-xs text-ink-soft">{booking.note}</div>}

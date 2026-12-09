@@ -2,9 +2,10 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import * as service from './booking.service.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import { slotsQuerySchema, createBookingSchema, confirmBookingSchema, rejectBookingSchema } from './booking.schemas.js';
+import { slotsQuerySchema, createBookingSchema, confirmBookingSchema, rejectBookingSchema, convaiBookingSchema } from './booking.schemas.js';
 import { db } from '../../db/index.js';
-import { NotFoundError } from '../../middleware/errors.js';
+import { env } from '../../config/env.js';
+import { NotFoundError, UnauthorizedError } from '../../middleware/errors.js';
 
 const idParam = z.object({ id: z.string().uuid('Mã yêu cầu không hợp lệ') });
 
@@ -34,6 +35,26 @@ export async function publicCreate(req: Request, res: Response) {
   noStore(res);
   const r = await service.createBookingRequest(input);
   res.status(201).json({ id: r.id, status: 'pending' });
+}
+
+// ── Trợ lý ảo ElevenLabs (tool/webhook, bảo vệ bằng Bearer secret) ──
+// Fail-closed: chưa đặt CONVAI_WEBHOOK_SECRET → từ chối (không mở endpoint ghi
+// công khai). Secret phải trùng header Authorization: Bearer <secret> cấu hình
+// trong tool bên ElevenLabs.
+export async function convaiCreate(req: Request, res: Response) {
+  const secret = env.CONVAI_WEBHOOK_SECRET;
+  const auth = req.header('authorization') ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!secret || token !== secret) throw new UnauthorizedError('Webhook không hợp lệ');
+
+  const input = convaiBookingSchema.parse(req.body);
+  noStore(res);
+  const r = await service.createConvaiBooking(input);
+  res.status(201).json({
+    ok: true,
+    id: r.id,
+    message: 'Đã ghi nhận yêu cầu đặt lịch. Nhân viên sẽ gọi lại để xác nhận.',
+  });
 }
 
 // ── Nhân sự (booking:manage) ──

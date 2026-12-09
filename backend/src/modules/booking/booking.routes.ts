@@ -9,6 +9,10 @@ bookingPublicRouter.get('/branches', asyncHandler(controller.publicBranches));
 bookingPublicRouter.get('/slots', asyncHandler(controller.publicSlots));
 bookingPublicRouter.post('/', asyncHandler(controller.publicCreate));
 
+// Trợ lý ảo ElevenLabs — tool/webhook tạo lead đặt lịch (bảo vệ bằng Bearer secret).
+export const bookingConvaiRouter: Router = Router();
+bookingConvaiRouter.post('/booking', asyncHandler(controller.convaiCreate));
+
 // Nhân sự — hộp chờ xác nhận.
 export const bookingRouter: Router = Router();
 bookingRouter.use(authenticate);

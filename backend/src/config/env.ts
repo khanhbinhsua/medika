@@ -168,6 +168,12 @@ const envSchema = z.object({
   // production BẮT BUỘC đặt.
   DKLINK_WEBHOOK_SECRET: z.string().optional(),
 
+  // Bí mật bảo vệ tool/webhook tạo lead đặt lịch từ trợ lý ảo ElevenLabs (ConvAI).
+  // Đặt trùng với header `Authorization: Bearer <secret>` cấu hình trong tool bên
+  // ElevenLabs. Bỏ trống → endpoint TỪ CHỐI mọi request (fail-closed), nên để
+  // dùng tính năng phải đặt giá trị này ở cả backend lẫn ElevenLabs.
+  CONVAI_WEBHOOK_SECRET: z.string().optional(),
+
   // Gốc URL công khai để dựng link khảo sát gửi cho bệnh nhân (frontend).
   SURVEY_PUBLIC_BASE_URL: z.string().url().default('http://localhost:5173'),
 

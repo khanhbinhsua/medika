@@ -43,6 +43,22 @@ export const rejectBookingSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
+// Yêu cầu đặt lịch do trợ lý ảo ElevenLabs (ConvAI) gửi vào qua tool/webhook.
+// Lỏng hơn createBookingSchema: khách gọi điện nói tự nhiên, chưa chắc có chi
+// nhánh/khung giờ chính xác — lễ tân sẽ gọi lại chốt. Dùng snake_case cho khớp
+// cách đặt tên tham số tool bên ElevenLabs (và nhất quán webhook DK-link).
+export const convaiBookingSchema = z
+  .object({
+    full_name: z.string().trim().min(1, 'Thiếu họ tên khách').max(120),
+    phone: z.string().trim().min(6, 'Số điện thoại không hợp lệ').max(20),
+    service: z.string().trim().max(200).optional(),
+    preferred_time: z.string().trim().max(120).optional(),
+    branch: z.string().trim().max(120).optional(),
+    summary: z.string().trim().max(2000).optional(),
+  })
+  .passthrough();
+
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type ConfirmBookingInput = z.infer<typeof confirmBookingSchema>;
+export type ConvaiBookingInput = z.infer<typeof convaiBookingSchema>;
 export const SLOT_MINUTES = 30;

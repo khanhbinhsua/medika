@@ -5,7 +5,7 @@ import { loadDek } from '../../crypto/dek-store.js';
 import { encryptOptionalField, decryptOptionalField, searchHash, zeroize } from '../../crypto/field-encryption.js';
 import { createPatient } from '../patient/patient.service.js';
 import type { Actor, RequestMeta } from '../patient/patient.service.js';
-import type { CreateBookingInput, ConfirmBookingInput } from './booking.schemas.js';
+import type { CreateBookingInput, ConfirmBookingInput, ConvaiBookingInput } from './booking.schemas.js';
 import { SLOT_MINUTES } from './booking.schemas.js';
 
 // Sản phẩm phục vụ VN → tính khung giờ theo giờ Việt Nam (UTC+7).
@@ -115,6 +115,76 @@ export async function createBookingRequest(input: CreateBookingInput): Promise<{
   return { id: row.id };
 }
 
+// ── Trợ lý ảo ElevenLabs (ConvAI) ─────────────────────────────────────────────
+// Khách nói chuyện điện thoại với bot → bot gọi tool lưu lead. Lỏng hơn đặt lịch
+// qua form: KHÔNG ép khung giờ phải trống (lễ tân gọi lại chốt), tự khớp/định
+// chi nhánh, nhồi nhu cầu + tóm tắt vào note. Đánh dấu source='convai' để lễ tân
+// biết đây là lead cần gọi lại.
+function convaiDefaultStart(): Date {
+  // 09:00 giờ VN ngày mai — mốc tương lai hợp lệ (tránh tạo lịch quá khứ khi
+  // lễ tân xác nhận); giờ thật sẽ chốt lại khi gọi khách.
+  const tomorrow = new Date(Date.now() + 24 * 3600_000);
+  const dateStr = new Date(tomorrow.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  return new Date(`${dateStr}T09:00:00${VN_OFFSET}`);
+}
+
+function parsePreferredTime(text: string | undefined): Date | null {
+  if (!text) return null;
+  const t = Date.parse(text);
+  if (Number.isNaN(t)) return null;
+  const d = new Date(t);
+  return d.getTime() > Date.now() ? d : null;
+}
+
+async function resolveBranchId(branchName: string | undefined): Promise<string> {
+  if (branchName) {
+    const match = await db
+      .selectFrom('branches')
+      .select('id')
+      .where('active', '=', true)
+      .where('name', 'ilike', `%${branchName}%`)
+      .executeTakeFirst();
+    if (match) return match.id;
+  }
+  const fallback = await db
+    .selectFrom('branches')
+    .select('id')
+    .where('active', '=', true)
+    .orderBy('is_default', 'desc')
+    .orderBy('name')
+    .executeTakeFirst();
+  if (!fallback) throw new ValidationError('Chưa có chi nhánh hoạt động để nhận yêu cầu');
+  return fallback.id;
+}
+
+export async function createConvaiBooking(input: ConvaiBookingInput): Promise<{ id: string }> {
+  const branchId = await resolveBranchId(input.branch);
+  const parsed = parsePreferredTime(input.preferred_time);
+  const start = parsed ?? convaiDefaultStart();
+
+  const parts: string[] = ['[Trợ lý ảo ElevenLabs]'];
+  if (input.service) parts.push(`Dịch vụ quan tâm: ${input.service}`);
+  if (input.preferred_time) parts.push(`Giờ khách muốn: ${input.preferred_time}`);
+  if (!parsed) parts.push('(gọi lại để chốt giờ chính xác)');
+  if (input.summary) parts.push(`Tóm tắt: ${input.summary}`);
+  const note = parts.join(' · ').slice(0, 1000);
+
+  const row = await db
+    .insertInto('booking_requests')
+    .values({
+      branch_id: branchId,
+      requested_start: start,
+      requested_end: new Date(start.getTime() + SLOT_MINUTES * 60_000),
+      full_name: input.full_name,
+      phone: input.phone,
+      note,
+      source: 'convai',
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return { id: row.id };
+}
+
 // ── Nhân sự ──────────────────────────────────────────────────────────────────
 export interface BookingDto {
   id: string;
@@ -125,6 +195,7 @@ export interface BookingDto {
   phone: string;
   note: string | null;
   status: string;
+  source: string;
   createdAt: string;
 }
 
@@ -135,7 +206,7 @@ export async function listPending(): Promise<BookingDto[]> {
     .select([
       'br.id as id', 'br.branch_id as branchId', 'b.name as branchName',
       'br.requested_start as requestedStart', 'br.full_name as fullName',
-      'br.phone as phone', 'br.note as note', 'br.status as status', 'br.created_at as createdAt',
+      'br.phone as phone', 'br.note as note', 'br.status as status', 'br.source as source', 'br.created_at as createdAt',
     ])
     .where('br.status', '=', 'pending')
     .orderBy('br.requested_start')

@@ -14,6 +14,7 @@ export interface BookingRequest {
   phone: string;
   note: string | null;
   status: string;
+  source: string;
   createdAt: string;
 }
 

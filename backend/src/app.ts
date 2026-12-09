@@ -28,7 +28,7 @@ import { spendingRouter } from './modules/spending/spending.routes.js';
 import { conditionsRouter } from './modules/conditions/conditions.routes.js';
 import { icd10Router } from './modules/icd10/icd10.routes.js';
 import { branchRouter } from './modules/branch/branch.routes.js';
-import { bookingPublicRouter, bookingRouter } from './modules/booking/booking.routes.js';
+import { bookingPublicRouter, bookingConvaiRouter, bookingRouter } from './modules/booking/booking.routes.js';
 import { billingRouter } from './modules/billing/billing.routes.js';
 import { quoteRouter } from './modules/quote/quote.routes.js';
 import { encounterRouter } from './modules/encounters/encounters.routes.js';
@@ -132,6 +132,8 @@ export function createApp() {
   // Trả lời khảo sát công khai (không đăng nhập) — mount trước router staff.
   app.use('/api/public/surveys', surveyPublicRouter);
   app.use('/api/public/booking', bookingPublicRouter);
+  // Tool/webhook trợ lý ảo ElevenLabs (public, bảo vệ bằng Bearer secret).
+  app.use('/api/public/convai', bookingConvaiRouter);
   app.use('/api/public/chatbot', chatbotPublicRouter);
   app.use('/api/surveys', surveyRouter);
   app.use('/api/spending', spendingRouter);
